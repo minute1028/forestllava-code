@@ -1,0 +1,3 @@
+-r stage2.txt
+safetensors>=0.4
+sentencepiece>=0.2

@@ -1,0 +1,126 @@
+# ForestFusion SemAlign v2: preserve the verified Stage-A fusion core and
+# combine fused/branch evidence only after projection into frozen GGT space.
+paths:
+  output_dir: "artifacts/checkpoints/forestclip_fusion/forestfusion_semalign_v2_50species"
+  exp_dir: "outputs/experiments/forestclip/forestfusion_semalign_v2_50species"
+  train_csv: "data/forestllava_dataset/验证子数据集/validation_train_50species.csv"
+  val_csv: "data/forestllava_dataset/验证子数据集/validation_val_50species.csv"
+  test_csv: "data/forestllava_dataset/验证子数据集/validation_test_50species.csv"
+  opt_image_dir: "data/forestllava_dataset/遥感影像/光学"
+  msi_image_dir: "data/forestllava_dataset/遥感影像/多光谱"
+  sar_image_dir: "data/forestllava_dataset/遥感影像/SAR"
+  label_root: "data/forestllava_dataset/标签"
+  species_profile: "data/forestllava_dataset/标签/species_profiles_50.json"
+  # Optional checkpoint override; leave empty when context_init_source is ggt_base.
+  context_ckpt: ""
+
+training:
+  run_name: "FORESTFUSION-SEMALIGN-BRANCHROUTER-SEED42"
+  seed: 42
+  encoder_source: "purecls_ablation"
+  encoder_train_mode: "frozen"
+  encoder_unfreeze_epoch: 999
+  epochs: 56
+  batch_size: 8
+  grad_accum: 6
+  lr: 5.0e-5
+  optical_encoder_lr: 0.0
+  msi_encoder_lr: 0.0
+  sar_encoder_lr: 0.0
+  encoder_weight_decay: 0.0
+  weight_decay: 0.035
+  warmup_epochs: 4
+  early_stopping_patience: 12
+  best_start_epoch: 4
+  eval_interval: 1
+  fp16: true
+  num_workers: 2
+  train_augment: true
+  require_visual_warmup: true
+  allow_visual_warmup_init: true
+  # semantic_adapter_tuning keeps the Stage-A ForestFusion core frozen.
+  freeze_fusion_epochs: 56
+  semantic_adapter_tuning: true
+  unfreeze_last_blocks: 0
+  context_init_source: "ggt_base"
+  prompt_style: "sentence"
+  text_context_mode: "compact_ensemble_fusion"
+  taxonomy_weight: 0.72
+  description_weight: 0.28
+  optical_semalign_projector_ckpt: "artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth"
+  logit_scale_init: "reset"
+  logit_scale_value: 0.10
+  modality_mask_policy: "balanced_subsets"
+  full_modality_probability: 0.70
+  modality_dropout_p: 0.0
+  double_drop_p: 0.0
+  ensure_at_least: 1
+  mask_images_on_dropout: false
+  encoder_use_geo: false
+
+model:
+  common_dim: 512
+  token_budget_optical: 64
+  token_budget_msi: 72
+  token_budget_sar: 24
+  dropout: 0.10
+  groups: 8
+  bottleneck: 128
+  fine_bottleneck: 96
+  weak_fine_init: 0.35
+  residual_budget_init: 0.14
+  residual_budget_max: 0.38
+  uncertain_budget_boost: 0.30
+  evidence_temperature: 0.08
+  router_mode: "coupled_null"
+  use_shared_complement: true
+  use_missing_adapter: true
+  missing_adapter_scale_max: 0.20
+  sar_acceptance_floor: 0.10
+  sar_acceptance_init: 0.80
+  use_branch_semantic_router: true
+  branch_semantic_scale_init: 0.12
+  branch_semantic_scale_max: 0.35
+  disable_geo: true
+  use_geo_tokens: false
+  use_final_geo_fusion: false
+
+loss:
+  clip_weight: 1.0
+  prototype_ce_weight: 0.50
+  rank_weight: 0.0
+  anchor_weight: 0.0
+  entropy_weight: 0.0
+  taxonomy_proto_weight: 0.0
+  hierarchy_soft_weight: 0.0
+  topk_margin_weight: 0.0
+  subset_gain_weight: 0.0
+  missing_consistency_weight: 0.0
+  group_query_aux_weight: 0.0
+  stagea_ce_aux_weight: 0.0
+  val_eval_subsets: "OMS,OM,OS,MS,O,M,S"
+  final_eval_subsets: "OMS,OM,OS,MS,O,M,S"
+  best_top5_weight: 0.01
+  best_missing_weight: 0.01
+
+# Select initialization checkpoints by seed; explicit command-line paths take precedence.
+# Canonical paths for the released weights repository; override via CLI if local layout differs.
+seed_sources:
+  42:
+    visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/seed42/best_model.pth
+    optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/seed42/best_model.pth
+    msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/seed42/best_model.pth
+    sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/seed42/best_model.pth
+    optical_semalign_projector_ckpt: artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth
+  369:
+    visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/seed369/best_model.pth
+    optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/seed369/best_model.pth
+    msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/seed369/best_model.pth
+    sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/seed369/best_model.pth
+    optical_semalign_projector_ckpt: artifacts/checkpoints/forestclip_semclip/seed369/optical/best_model.pth
+  1028:
+    visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/seed1028/best_model.pth
+    optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/seed1028/best_model.pth
+    msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/seed1028/best_model.pth
+    sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/seed1028/best_model.pth
+    optical_semalign_projector_ckpt: artifacts/checkpoints/forestclip_semclip/seed1028/optical/best_model.pth

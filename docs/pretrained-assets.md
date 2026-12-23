@@ -1,0 +1,54 @@
+# Pretrained and external assets
+
+This repository does not redistribute datasets, pretrained backbones, or external model weights. The training code resolves them from relative paths under `artifacts/` (or from explicit command-line paths). The table below lists the assets referenced by the default code paths and configurations.
+
+## Required and optional assets
+
+| Asset | Expected default path | Used by | Upstream source | Redistribution note |
+|---|---|---|---|---|
+| DINOv3 ViT-L/16 SAT493M | `artifacts/pretrained/DINOv3/timm-vit_large_patch16_dinov3.sat493m/` | Stage 1 Optical (`--optical_backbone dinov3_nir`), Stage 3 Optical | Meta DINOv3 via timm model `vit_large_patch16_dinov3.sat493m` (https://github.com/facebookresearch/dinov3) | Not included. Follow the DINOv3 license and model card. The directory must contain the timm checkpoint files (for example `model.safetensors` and config). |
+| RemoteCLIP ViT-L/14 | `artifacts/pretrained/RemoteCLIP/RemoteCLIP-ViT-L-14.pt` | Optical `remoteclip_nir` route and single-modal semantic-alignment code | RemoteCLIP release (https://github.com/LightDXY/RemoteCLIP) | Not included. Follow the upstream release terms. |
+| GGTClip / GlobalGeoTree checkpoint | `artifacts/pretrained/GGTClip/GGT_6M.pth` | Semantic text context, MSI semantic-alignment components, and related Stage 3 modules | GlobalGeoTree (https://github.com/MUYang99/GlobalGeoTree) | Not included. Follow the upstream license and attribution requirements. |
+| CLIP ViT-B/16 text model and tokenizer | `artifacts/pretrained/CLIP/clip-vit-base-patch16/` | MSI text space, semantic alignment, and GGT text context | `openai/clip-vit-base-patch16` on Hugging Face (https://huggingface.co/openai/clip-vit-base-patch16) | Not included. Follow the model card and upstream license. A local Hugging Face snapshot directory is expected. |
+| DeCUR RN50-MS checkpoint | `artifacts/pretrained/DeCUR/rn50_ssl4eo-s12_ms_decur_ep100.pth` | Stage 1 MSI auxiliary spatial branch and Stage 3 MSI semantic-alignment components | DeCUR / SSL4EO-S12 upstream release | Not included. Follow the upstream license for the pretrained checkpoint. |
+| DeCUR RN50-SAR checkpoint (optional) | `artifacts/pretrained/DeCUR/rn50_ssl4eo-s12_sar_decur_ep100.pth` | `train_sar_v7 --use_decur_sar` and related SAR experiments | DeCUR / SSL4EO-S12 upstream release | Optional; not used by the default SAR path. |
+| ConvNeXt-Tiny ImageNet weights (optional) | `artifacts/pretrained/torchvision/convnext_tiny-983f1562.pth` | Optical `convnext_nir` ablation | TorchVision weights | Optional; follow PyTorch/TorchVision terms. |
+| SAR EfficientNet-B0 warm-start checkpoint | `artifacts/checkpoints/baselines/sar_50species/best_model.pth` | Default warm start in `train_sar_v7` | Forest-LLaVA SAR baseline checkpoint (planned for the model weights repository) | Optional. If it is not available, pass `--no_effb0_baseline_init` to initialize EfficientNet-B0 from ImageNet without this baseline checkpoint, or pass `--init_from_effb0_baseline` with another local path. |
+| GGT-MSI teacher checkpoint (optional) | `artifacts/checkpoints/forestclip_semclip/ggt_msi_teacher/best_model.pth` | `train_single_modal_semclip --use_ggt_msi_teacher` | Project checkpoint (weights repository) | Optional; not used by the default pipeline. |
+| NeuralChat 7B language model | `artifacts/pretrained/NeuralChat/neural-chat-7b-v3-3/` | Stage 4 connector warm-up and instruction LoRA | `Intel/neural-chat-7b-v3-3` on Hugging Face | Not included. Follow the model card and license. A local Hugging Face snapshot is expected. |
+| RS-LLaVA LoRA adapter | `artifacts/adapters/lora/RS-LLaVA/RS-llava-v1.5-7b-LoRA/` | Stage 4 initialization | RS-LLaVA project release | Not included. Follow the upstream license. |
+
+## Local directory layout
+
+```text
+artifacts/
+  pretrained/
+    DINOv3/timm-vit_large_patch16_dinov3.sat493m/
+    RemoteCLIP/RemoteCLIP-ViT-L-14.pt
+    GGTClip/GGT_6M.pth
+    CLIP/clip-vit-base-patch16/
+    DeCUR/
+      rn50_ssl4eo-s12_ms_decur_ep100.pth
+      rn50_ssl4eo-s12_sar_decur_ep100.pth   # optional
+    torchvision/convnext_tiny-983f1562.pth  # optional
+    NeuralChat/neural-chat-7b-v3-3/
+  adapters/
+    lora/RS-LLaVA/RS-llava-v1.5-7b-LoRA/
+  checkpoints/
+    baselines/sar_50species/best_model.pth
+    forestclip_optical/
+    forestclip_msi/
+    forestclip_sar/
+    forestclip_fusion/
+    forestclip_semclip/
+    forestclip_geo/
+    forestllava_llm/
+```
+
+The paths in `configs/` are relative to the repository root. If assets are stored elsewhere, pass the corresponding path arguments or update the YAML values. The repository's `.gitignore` excludes `artifacts/pretrained/`, `artifacts/checkpoints/`, and `artifacts/adapters/` so that large files are not committed.
+
+## Download and verification
+
+The stage checkpoints and adapters produced by this project are intended for a separate Hugging Face model repository. When that repository is published, place its files under `artifacts/` using the layout above. Keep an asset manifest with the file name, stage, source, size, SHA-256 checksum, required base model, and applicable license. Do not upload an upstream checkpoint to the project model repository unless its license explicitly permits redistribution; otherwise document the upstream download command and source URL.
+
+The dataset is distributed separately at https://github.com/minute1028/forestllava-dataset. The expected local layout is `data/forestllava_dataset/` with the split CSV files, optical/MSI/SAR TIFF folders, label JSON files, and `species_profiles_50.json`.

@@ -1,0 +1,96 @@
+# Forest-LLaVA training configuration.
+# Language model: neural-chat-7b initialized with the remote-sensing LoRA adapter.
+# Use the ForestFusion semantic-residual front end; a launcher may provide cache paths.
+
+# Language model.
+llm_base: "artifacts/pretrained/NeuralChat/neural-chat-7b-v3-3"
+remote_sensing_adapter_init: "artifacts/adapters/lora/RS-LLaVA/RS-llava-v1.5-7b-LoRA"
+local_files_only: true
+language: "English"
+bf16: true
+
+# ---- connector ----
+semantic_dim: 512
+connector_hidden_dim: 1024
+connector_dropout: 0.0
+top_k: 10
+frontend_version: "semantic_residual_v1"
+frontend_run: "FORESTFUSION-SEMALIGN-GEO-MAINLINE-SEED42"
+llm_main_feature: "fused_semantic_features"
+llm_geo_feature: "geo_semantic_features"
+candidate_logits: "fused_logits"
+# Scene observations and verified species knowledge are both supervised.
+# Keep complete answers and Top-10 evidence without truncation.
+max_length: 1280
+seed: 42
+selection_validation_samples: 1000
+
+# ---- Frozen front end and semantic caches ----
+# Canonical locations produced by docs/reproducibility.md. Override via FORESTLLAVA_* environment variables if needed.
+geo_checkpoint: "artifacts/checkpoints/forestclip_geo/seed42/best_model.pth"
+train_cache: "artifacts/caches/forestllava_semalign_geo/train.pt"
+val_cache: "artifacts/caches/forestllava_semalign_geo/val.pt"
+test_cache: "artifacts/caches/forestllava_semalign_geo/test.pt"
+
+# Local output directories.
+output_experiment_dir: "outputs/experiments/forestllava_llm/forestllava_v1"
+output_checkpoint_dir: "artifacts/checkpoints/forestllava_llm/forestllava_v1"
+
+# ---- Stage 4.1: connector warm-up ----
+connector_warmup:
+  epochs: 2
+  projector_lr: 5.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  batch_size: 2
+  gradient_accumulation_steps: 16
+  gradient_checkpointing: true
+  # Equal scores may continue; the first strict reranked Top-1 decline stops training.
+  stop_on_first_rerank_drop: true
+  rerank_drop_tolerance_pp: 1.0e-8
+  answer_mode: "full"
+  decision_token_weight: 2.0
+  scene_token_weight: 1.5
+  knowledge_token_weight: 1.0
+
+# ---- Stage 4.2: instruction LoRA ----
+instruction_lora:
+  epochs: 1
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  llm_lora_lr: 5.0e-6
+  train_connector: false
+  weight_decay: 0.01
+  batch_size: 1
+  gradient_accumulation_steps: 32
+  gradient_checkpointing: true
+  warmup_ratio: 0.03
+  validation_checks_per_epoch: 4
+  decision_token_weight: 2.0
+  scene_token_weight: 1.5
+  knowledge_token_weight: 1.0
+  minimum_net_gain_pp: 0.0
+  maximum_damage_rate: 5.0
+  minimum_complete_response_rate: 95.0
+  minimum_description_reference_f1: 40.0
+  lora_target_modules: ["q_proj", "v_proj"]
+
+# Deterministic evaluation decoding.
+decoding:
+  do_sample: false
+  temperature: 0
+  num_beams: 1
+  max_new_tokens: 320
+  max_length: 1280
+  batch_size: 2
+
+# Formal checkpoint selection uses deterministic, label-free Validation generation.
+selection_decoding:
+  do_sample: false
+  temperature: 0
+  num_beams: 1
+  # Formal selection must evaluate the complete answer, not only Choice.
+  max_new_tokens: 320
+  max_length: 1280
+  batch_size: 2

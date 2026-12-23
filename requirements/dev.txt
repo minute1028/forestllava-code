@@ -1,0 +1,2 @@
+-r all.txt
+pytest>=8

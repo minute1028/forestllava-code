@@ -1,0 +1,33 @@
+training:
+  epochs: 60
+  batch_size: 128
+  lr: 1.2e-4
+  weight_decay: 0.04
+  warmup_epochs: 3
+  patience: 10
+  seed: 42
+  geo_prealign_epochs: 3
+
+model:
+  semantic_dim: 512
+  hidden_dim: 192
+  dropout: 0.10
+  geo_mix_init: 0.30
+  geo_mix_delta_max: 0.20
+  residual_scale_init: 0.08
+  residual_scale_max: 0.20
+  gate_floor: 0.0
+
+loss:
+  fused_ce_weight: 1.0
+  geo_ce_weight: 0.35
+  preserve_weight: 0.12
+  preserve_margin: 0.0
+  temperature: 0.10
+  label_smoothing: 0.03
+
+protocol:
+  image_side_geo: false
+  visual_features_frozen: true
+  expected_val_samples: 4552
+  expected_test_samples: 4551

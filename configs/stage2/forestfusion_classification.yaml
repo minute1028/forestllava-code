@@ -1,0 +1,106 @@
+# Formal missing-aware ForestFusion trained directly from official unimodal encoders.
+paths:
+  output_dir: "artifacts/checkpoints/forestclip_fusion/forestfusion_50species"
+  exp_dir: "outputs/experiments/forestclip/forestfusion_50species"
+  train_csv: "data/forestllava_dataset/验证子数据集/validation_train_50species.csv"
+  val_csv: "data/forestllava_dataset/验证子数据集/validation_val_50species.csv"
+  test_csv: "data/forestllava_dataset/验证子数据集/validation_test_50species.csv"
+  opt_image_dir: "data/forestllava_dataset/遥感影像/光学"
+  msi_image_dir: "data/forestllava_dataset/遥感影像/多光谱"
+  sar_image_dir: "data/forestllava_dataset/遥感影像/SAR"
+  label_root: "data/forestllava_dataset/标签"
+  species_profile: "data/forestllava_dataset/标签/species_profiles_50.json"
+
+training:
+  run_name: "FORESTFUSION-OMS-50SPECIES-SEED42"
+  seed: 42
+  encoder_source: "purecls_ablation"
+  epochs: 32
+  batch_size: 24
+  grad_accum: 2
+  lr: 8.0e-5
+  weight_decay: 0.04
+  warmup_epochs: 1
+  early_stopping_patience: 6
+  grad_clip: 0.8
+  fp16: true
+  num_workers: 4
+  eval_interval: 1
+  train_augment: true
+  aug_rotate90_p: 0.5
+  aug_hflip_p: 0.3
+  aug_vflip_p: 0.3
+  aug_optical_jitter: true
+  aug_rotate90_optical: true
+  aug_rotate90_msi: true
+  aug_rotate90_sar: false
+  aug_flip_optical: true
+  aug_flip_msi: true
+  aug_flip_sar: false
+  modality_mask_policy: "balanced_subsets"
+  # Keep OMS dominant while exposing every incomplete subset often enough.
+  full_modality_probability: 0.70
+  modality_dropout_p: 0.0
+  double_drop_p: 0.0
+  ensure_at_least: 1
+  mask_images_on_dropout: false
+  protect_optical_dropout: false
+  encoder_unfreeze_policy: "none"
+  optical_encoder_unfreeze_policy: "none"
+  msi_encoder_unfreeze_policy: "none"
+  sar_encoder_unfreeze_policy: "none"
+  encoder_unfreeze_epoch: 999
+  freeze_encoder_norm_stats: true
+  encoder_use_geo: false
+  enable_missing_residual_head: true
+  enable_missing_adapter: true
+  freeze_full_v9_for_missing: false
+
+model:
+  common_dim: 768
+  optical_resize_to: 224
+  token_budget_optical: 64
+  token_budget_msi: 72
+  token_budget_sar: 24
+  dropout: 0.10
+  groups: 8
+  bottleneck: 128
+  fine_bottleneck: 96
+  weak_fine_init: 0.35
+  residual_budget_init: 0.14
+  residual_budget_max: 0.38
+  uncertain_budget_boost: 0.30
+  evidence_temperature: 0.08
+  sar_acceptance_floor: 0.10
+  sar_acceptance_init: 0.80
+  router_mode: "coupled_null"
+  use_shared_complement: true
+  missing_adapter_scale_max: 0.20
+  pair_correction_max: 0.35
+  pair_uncertainty_floor: 0.15
+  disable_geo: true
+  use_geo_tokens: false
+  use_final_geo_fusion: false
+
+loss:
+  head_type: "cosine"
+  label_smoothing: 0.04
+  visual_ce_weight: 1.0
+  species_loss_weight: 1.0
+  genus_loss_weight: 0.20
+  family_loss_weight: 0.10
+  level0_loss_weight: 0.03
+  supcon_weight: 0.0
+  entropy_weight: 0.0
+  group_query_aux_weight: 0.0
+  aux_subset_weight: 0.0
+  subset_gain_weight: 0.0
+  # A light consistency term regularizes incomplete features without forcing
+  # weak singleton modalities to imitate information they cannot observe.
+  missing_consistency_weight: 0.02
+  species_hierarchy_consistency_weight: 0.0
+  val_eval_subsets: "OMS,OM,OS"
+  final_eval_subsets: "OMS,OM,OS,MS,O,M,S"
+  best_top5_weight: 0.002
+  # OMS remains the primary objective; OM/OS break near-ties between checkpoints.
+  best_missing_weight: 0.05
