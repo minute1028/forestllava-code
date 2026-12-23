@@ -326,7 +326,7 @@ class ForestOpticalCLIPAdapterV7(nn.Module):
         del base_model
 
     def _load_text_encoder(self, ggt_path: str, clip_model: str):
-        from model_loading import load_geotreeclip_checkpoint
+        from third_party.geotreeclip.model_loading import load_geotreeclip_checkpoint
         ggt, _ = load_geotreeclip_checkpoint(
             checkpoint_path=ggt_path, device="cpu", in_channels=12,
             temperature=0.07, clip_model_name=clip_model, local_files_only=True,

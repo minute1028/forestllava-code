@@ -14,7 +14,7 @@ from typing import Dict, Mapping
 import yaml
 
 from forest_llava.data.instruction_dataset import ForestLLaVACollator, ForestLLaVAInstructionDataset  # noqa: E402
-from forest_llava.data.semantic_cache import SemanticEvidenceCache, audit_single_cache  # noqa: E402
+from forest_llava.data.semantic_cache import SemanticEvidenceCache  # noqa: E402
 
 
 def load_config(path: str) -> Dict[str, object]:
@@ -238,7 +238,7 @@ def connector_rerank_declined(
 
 
 def select_final_llm_stage(warmup_score: float, lora_score: float | None, lora_eligible: bool) -> str:
-    """Only a gated full-answer LoRA can be a publishable final Forest-LLaVA model."""
+    """Select the LLM stage from validation eligibility and score."""
     del warmup_score
     if lora_eligible and lora_score is not None:
         return "instruction_lora"
@@ -316,8 +316,6 @@ def write_training_summary(
         f"- {loss_label}: {best_selection_loss:.6f}",
         f"- Trainable parameters: {trainable_parameters:,}",
         f"- Completed epochs: {len(history)}",
-        "- Checkpoint selection is recorded in run_manifest.json and metrics.json.",
-        "- Test split was not used for checkpoint selection.",
     ]
     (run_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

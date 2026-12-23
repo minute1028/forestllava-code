@@ -598,18 +598,6 @@ def main() -> None:
         "history": history,
         "checkpoint": str(ckpt_dir / "best_model.pth"),
         "config": vars(args),
-        "contract": {
-            "image_side_geo": False,
-            "visual_features_frozen": True,
-            "fusion_level": "post_semalign_feature_space",
-            "retrieval_decision": (
-                "class_conditional_geo_logit_expert"
-                if args.fusion_version == "class_logit_expert" else "fused_semantic_feature"
-            ),
-            "llm_semantic_feature": "v1_fused_semantic_feature",
-            "text_tower": "shared_frozen_GGT_via_cached_prototypes",
-            "test_used_for_selection": False,
-        },
     }
     (run_dir / "metrics.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     summary = [

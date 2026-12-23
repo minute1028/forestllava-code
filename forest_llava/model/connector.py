@@ -20,7 +20,7 @@ NUM_TYPES = 3
 class SemanticSource:
     """Describe the semantic evidence sources available in one batch."""
 
-    semantic_source: Sequence[str]  # Each sample uses the fused semantic source in the final configuration.
+    semantic_source: Sequence[str]  # Per-sample semantic source; must be 'fused'.
     geo_available: torch.Tensor      # BoolTensor[B]
 
 
@@ -64,7 +64,7 @@ class SemanticEvidenceConnector(nn.Module):
     def _main_type_index(self, semantic_source: Sequence[str], device: torch.device) -> torch.Tensor:
         invalid = [str(source) for source in semantic_source if str(source) != "fused"]
         if invalid:
-            raise ValueError(f"Final Forest-LLaVA only accepts semantic_source='fused', got {invalid[:3]}")
+            raise ValueError(f"Forest-LLaVA only accepts semantic_source='fused', got {invalid[:3]}")
         return torch.full((len(semantic_source),), TYPE_FUSED, dtype=torch.long, device=device)
 
     def forward(
@@ -94,8 +94,8 @@ class SemanticEvidenceConnector(nn.Module):
 
         # Geo token; a learned no-Geo type embedding replaces it when Geo is unavailable.
         geo_projected = self.geo_projector(geo_semantic_feature)
-        # Reliability is validated and retained for audit, but does not scale the
-        # independent Geo token because it already gates the fused front-end token.
+        # Reliability is range-checked here; the independent Geo token is not
+        # rescaled because reliability already gates the fused front-end token.
         if bool((geo_reliability < 0).any()) or bool((geo_reliability > 1).any()):
             raise ValueError("geo_reliability must be in [0,1]")
         geo_present_token = geo_projected + self.type_embedding(

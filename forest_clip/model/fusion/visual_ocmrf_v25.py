@@ -104,7 +104,7 @@ def score_prior_from_logits(
 
 
 # V24-style balanced bottleneck components are embedded here so V25/V26
-# remain self-contained after older exploratory fusion files are archived.
+# remain self-contained within this module.
 
 class BottleneckExchangeBlock(nn.Module):
     """Attention bottleneck block for multimodal token exchange.

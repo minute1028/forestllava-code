@@ -134,11 +134,11 @@ def main() -> None:
     parser.add_argument("--expected_species", type=int, default=50)
     parser.add_argument(
         "--join_policy",
-        choices=["strict", "audited_intersection"],
+        choices=["strict", "partial"],
         default="strict",
         help=(
-            "strict requires complete manifest coverage; audited_intersection allows an exported "
-            "training subset but rejects export IDs outside the manifest and records every omitted ID"
+            "strict requires complete manifest coverage; partial allows an exported training subset "
+            "but rejects export IDs outside the manifest and records every omitted ID"
         ),
     )
     args = parser.parse_args()
@@ -240,7 +240,7 @@ def main() -> None:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     torch.save(result, output)
-    audit = {
+    summary = {
         "output": str(output),
         "samples": len(sample_ids),
         "visual_source": result["metadata"]["visual_source"],
@@ -254,8 +254,8 @@ def main() -> None:
         "label_source": label_source,
         "omitted_manifest_ids": missing_export_ids,
     }
-    output.with_suffix(".json").write_text(json.dumps(audit, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(audit, indent=2, ensure_ascii=False))
+    output.with_suffix(".json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

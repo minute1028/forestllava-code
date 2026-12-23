@@ -10,7 +10,7 @@ artifacts/
   checkpoints/   Stage 1–4 checkpoints and baseline checkpoints
   adapters/      LoRA or other adapter weights
   exports/       Stage 3 semantic feature exports (train_semantic.pt, val_semantic.pt, test_semantic.pt)
-  caches/        Stage 3 Geo caches consumed by Geo calibration and Stage 4
+  caches/        Stage 3 Geo caches (forestllava_semalign_geo/) and Stage 4 semantic evidence caches (forestllava_semantic_evidence/)
 ```
 
 The full asset list, expected paths, upstream sources, and licensing notes are in [`docs/pretrained-assets.md`](../docs/pretrained-assets.md). The four-stage command sequence and cache generation are in [`docs/reproducibility.md`](../docs/reproducibility.md).

@@ -281,7 +281,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--predictions", required=True, help="predictions.jsonl（含 parsed.Species_scientific）")
     parser.add_argument("--test_cache", required=True)
     parser.add_argument("--top_k", type=int, default=10)
-    parser.add_argument("--species_profile_audit", default="")
+    parser.add_argument("--species_profiles", default="")
     parser.add_argument("--queries", default="", help="Label-free queries carrying evaluation-only scene references")
     parser.add_argument("--output", default="")
     return parser
@@ -329,8 +329,8 @@ def main() -> None:
         ordered_ids.append(sample_id)
 
     profiles = {}
-    if args.species_profile_audit:
-        profiles = json.loads(Path(args.species_profile_audit).read_text(encoding="utf-8"))
+    if args.species_profiles:
+        profiles = json.loads(Path(args.species_profiles).read_text(encoding="utf-8"))
     species_names = [name for name, _ in sorted(species_index.items(), key=lambda item: item[1])]
     scene_references = {}
     if args.queries:
@@ -386,7 +386,6 @@ def main() -> None:
             f"- Species-knowledge reference token F1: {quality['species_knowledge_reference_token_f1']:.4f}%",
             f"- EOS generation completion: {completion['eos_completion_rate']:.4f}%",
             f"- Generation-limit hit rate: {completion['generation_limit_hit_rate']:.4f}%",
-            "- Test was evaluated once after checkpoint selection on Validation.",
         ]
         (output.parent / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
 

@@ -51,7 +51,7 @@ def resolve_candidates(
 class InstructionRecord:
     sample_id: str
     task_type: str
-    semantic_source: str  # The final configuration uses the fused semantic source.
+    semantic_source: str  # Semantic evidence source used for the main token.
     user_question: str
     assistant_target: str = ""
     evaluation_image_description: str = ""
@@ -85,7 +85,7 @@ class ForestLLaVAInstructionDataset(Dataset):
             if line.strip()
         ]
         self.cache = cache
-        self.cache.assert_final_semantic_fusion_contract()
+        self.cache.assert_semantic_fusion_contract()
         self.top_k = int(top_k)
         self.id_to_index = {str(sid): i for i, sid in enumerate(cache.data["sample_ids"])}
         meta = cache.metadata
@@ -113,7 +113,7 @@ class ForestLLaVAInstructionDataset(Dataset):
         modalities = str(self.cache.data["available_modalities"][row])
         if record.semantic_source != "fused":
             raise RuntimeError(
-                f"Final Forest-LLaVA refuses semantic_source={record.semantic_source!r}; "
+                f"Forest-LLaVA requires semantic_source='fused', got {record.semantic_source!r}; "
                 "the main token must come from fused_semantic_features"
             )
         semantic_feature = self.cache.data["fused_semantic_features"][row]
@@ -313,7 +313,7 @@ class ForestLLaVAInferenceCollator:
         }
 
 
-def audit_training_sequence_lengths(
+def check_training_sequence_lengths(
     dataset: Dataset,
     collator: ForestLLaVACollator,
     split_name: str,
@@ -350,7 +350,7 @@ def audit_training_sequence_lengths(
     return {"split": split_name, "samples": len(dataset), "max_length": collator.max_length, **maximum}
 
 
-def audit_inference_sequence_lengths(
+def check_inference_sequence_lengths(
     dataset: Dataset,
     collator: ForestLLaVAInferenceCollator,
     split_name: str,

@@ -2256,14 +2256,14 @@ def evaluate_retrieval(
     return_diagnostics: bool = False,
     stagea_ce_head: Optional[StageBCEAuxHead] = None,
     semantic_logit_weight: float = 1.0,
-    oms_audit_path: Optional[str] = None,
+    oms_score_dump: Optional[str] = None,
 ) -> Dict[str, Dict[str, float]]:
     """CLIP retrieval eval with formal species-derived hierarchy metrics."""
     model.eval()
     for enc in encoders.values():
         enc.eval()
 
-    audit_ids, audit_labels, audit_scores = [], [], []
+    score_dump_ids, score_dump_labels, score_dump_scores = [], [], []
     eval_subsets = subsets or ["OMS"]
     buckets = {
         subset: {level: {"top1": 0, "top5": 0, "total": 0} for level in MODEL_LEVELS}
@@ -2393,10 +2393,10 @@ def evaluate_retrieval(
                                         group_logits[valid, group_idx, :],
                                         labels["species"][valid],
                                     )
-                    if oms_audit_path and subset == "OMS":
-                        audit_ids.extend(str(row["sample_id"]).strip() for row in rows)
-                        audit_labels.append(labels["species"].cpu())
-                        audit_scores.append(species_scores.detach().float().cpu())
+                    if oms_score_dump and subset == "OMS":
+                        score_dump_ids.extend(str(row["sample_id"]).strip() for row in rows)
+                        score_dump_labels.append(labels["species"].cpu())
+                        score_dump_scores.append(species_scores.detach().float().cpu())
                     update_species_derived_metrics(
                         buckets[subset],
                         species_scores,
@@ -2406,9 +2406,9 @@ def evaluate_retrieval(
     finally:
         restore_model_score_guidance_strength(model, score_guidance_state)
 
-    if oms_audit_path:
-        torch.save({"sample_ids": audit_ids, "species_labels": torch.cat(audit_labels),
-                    "scores": torch.cat(audit_scores)}, oms_audit_path)
+    if oms_score_dump:
+        torch.save({"sample_ids": score_dump_ids, "species_labels": torch.cat(score_dump_labels),
+                    "scores": torch.cat(score_dump_scores)}, oms_score_dump)
     metrics = {subset: finalize_metrics(bucket) for subset, bucket in buckets.items()}
     if return_diagnostics:
         clean_metrics = {
@@ -3230,7 +3230,7 @@ def parse_run_args():
     parser.add_argument("--score_logit_batch_size", type=int, default=0)
     parser.add_argument("--score_prototype_batch_size", type=int, default=128)
 
-    parser.add_argument("--oms_audit_path", help="Save final OMS IDs, labels and online scores for cache verification.")
+    parser.add_argument("--oms_score_dump", help="Save OMS IDs, labels and online scores for cache verification.")
     args = parser.parse_args()
     return apply_config_defaults(args, load_yaml_config(args.config), parser)
 
@@ -3906,7 +3906,7 @@ def main():
     test_eval = evaluate_retrieval(
         model, test_loader, encoders, text_prototypes, device, mappings, hierarchy_maps, species_profiles,
         subsets=final_subsets,
-        oms_audit_path=args.oms_audit_path,
+        oms_score_dump=args.oms_score_dump,
         score_lookup=score_lookups.get("test"),
         score_args=args,
         score_guidance_active=args.score_guidance_enabled,

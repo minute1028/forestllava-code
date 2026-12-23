@@ -523,7 +523,7 @@ class ForestCLIPSAREncoderV7(nn.Module):
             print(f"[SAR v7] missing tensors after warm start: {len(missing)}")
 
     def _load_text_encoder(self, ggt_path: str, clip_model: str, local_only: bool) -> None:
-        from model_loading import load_geotreeclip_checkpoint
+        from third_party.geotreeclip.model_loading import load_geotreeclip_checkpoint
 
         ggt, _ = load_geotreeclip_checkpoint(
             checkpoint_path=ggt_path,

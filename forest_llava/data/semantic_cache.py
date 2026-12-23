@@ -34,10 +34,7 @@ OPTIONAL_FIELDS = {"geo_group_tokens", "geo_valid_ratio"}
 
 NUM_SPECIES = 50
 FEATURE_DIM = 512
-FINAL_FRONTEND_VERSION = "semantic_residual_v1"
-FINAL_FRONTEND_RUN = "FORESTFUSION-SEMALIGN-GEO-MAINLINE-SEED42"
-FINAL_TEST_R1 = 26.69743001461029
-FINAL_TEST_R5 = 61.964404582977295
+FRONTEND_VERSION = "semantic_residual_v1"
 
 
 def prototype_fingerprint(text_prototypes: torch.Tensor, species_index: Mapping[str, int]) -> str:
@@ -139,19 +136,18 @@ class SemanticEvidenceCache:
         """Return Geo reliability from geo_acceptance with values in [0, 1]."""
         return self.data["geo_acceptance"].reshape(len(self), 1).float()
 
-    def assert_final_semantic_fusion_contract(self) -> None:
-        """Fail closed unless this cache was exported from the finalized v1 front end."""
+    def assert_semantic_fusion_contract(self) -> None:
+        """Validate the feature and version contract of a semantic evidence cache."""
         metadata = self.metadata
         expected = {
             "llm_main_feature": "fused_semantic_features",
             "llm_geo_feature": "geo_semantic_features",
             "candidate_logits": "fused_logits",
-            "frontend_version": FINAL_FRONTEND_VERSION,
-            "frontend_run": FINAL_FRONTEND_RUN,
+            "frontend_version": FRONTEND_VERSION,
         }
         mismatches = {key: (metadata.get(key), value) for key, value in expected.items() if metadata.get(key) != value}
         if mismatches:
-            raise RuntimeError(f"Semantic cache is not the finalized FusionCLIP+Geo v1 contract: {mismatches}")
+            raise RuntimeError(f"Semantic cache does not match the expected fusion contract: {mismatches}")
 
     def geo_available(self) -> torch.Tensor:
         """Determine Geo availability from valid-data ratio, falling back to acceptance when needed."""
@@ -170,7 +166,7 @@ class SemanticEvidenceCache:
         return out
 
 
-def audit_single_cache(
+def validate_single_cache(
     cache: SemanticEvidenceCache,
     expected_samples: int,
     metrics_json: Optional[str] = None,
@@ -212,7 +208,7 @@ def audit_single_cache(
     return report
 
 
-def audit_split_disjointness(caches: Mapping[str, SemanticEvidenceCache]) -> None:
+def validate_split_disjointness(caches: Mapping[str, SemanticEvidenceCache]) -> None:
     """Check that split IDs are disjoint and prototype fingerprints match."""
     id_sets = {split: set(map(str, cache.data["sample_ids"])) for split, cache in caches.items()}
     splits = list(id_sets)

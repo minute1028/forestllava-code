@@ -339,7 +339,7 @@ class VisualFusionV9D(nn.Module):
             self.residual_budget_logit = nn.Parameter(budget_logit)
         else:
             self.register_buffer("residual_budget_logit", budget_logit, persistent=True)
-        # Runtime-only calibration knobs used by validation audits. Defaults
+        # Runtime-only calibration knobs used during validation. Defaults
         # preserve the trained model exactly and are intentionally not saved.
         self.sar_private_scale = 1.0
         self.sar_shared_scale = 1.0

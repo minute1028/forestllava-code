@@ -15,11 +15,10 @@ connector_hidden_dim: 1024
 connector_dropout: 0.0
 top_k: 10
 frontend_version: "semantic_residual_v1"
-frontend_run: "FORESTFUSION-SEMALIGN-GEO-MAINLINE-SEED42"
 llm_main_feature: "fused_semantic_features"
 llm_geo_feature: "geo_semantic_features"
 candidate_logits: "fused_logits"
-# Scene observations and verified species knowledge are both supervised.
+# Scene observations and species knowledge are both supervised.
 # Keep complete answers and Top-10 evidence without truncation.
 max_length: 1280
 seed: 42
@@ -28,9 +27,9 @@ selection_validation_samples: 1000
 # ---- Frozen front end and semantic caches ----
 # Canonical locations produced by docs/reproducibility.md. Override via FORESTLLAVA_* environment variables if needed.
 geo_checkpoint: "artifacts/checkpoints/forestclip_geo/seed42/best_model.pth"
-train_cache: "artifacts/caches/forestllava_semalign_geo/train.pt"
-val_cache: "artifacts/caches/forestllava_semalign_geo/val.pt"
-test_cache: "artifacts/caches/forestllava_semalign_geo/test.pt"
+train_cache: "artifacts/caches/forestllava_semantic_evidence/train.pt"
+val_cache: "artifacts/caches/forestllava_semantic_evidence/val.pt"
+test_cache: "artifacts/caches/forestllava_semantic_evidence/test.pt"
 
 # Local output directories.
 output_experiment_dir: "outputs/experiments/forestllava_llm/forestllava_v1"
@@ -85,12 +84,12 @@ decoding:
   max_length: 1280
   batch_size: 2
 
-# Formal checkpoint selection uses deterministic, label-free Validation generation.
+# Deterministic, label-free Validation generation for checkpoint selection.
 selection_decoding:
   do_sample: false
   temperature: 0
   num_beams: 1
-  # Formal selection must evaluate the complete answer, not only Choice.
+  # Evaluate the complete answer, not only Choice.
   max_new_tokens: 320
   max_length: 1280
   batch_size: 2

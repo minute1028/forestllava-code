@@ -1,4 +1,4 @@
-"""Stable utility blocks used by the finalized VisualFusion-v9D route."""
+"""Stable utility blocks shared by the VisualFusion-v9D route."""
 
 from __future__ import annotations
 

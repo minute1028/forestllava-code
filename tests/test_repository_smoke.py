@@ -25,6 +25,11 @@ ENTRY_POINTS = (
     "forest_clip.train.geo.train_semalign_geo_fusion",
     "forest_llava.train.train_connector_warmup",
     "forest_llava.train.train_instruction_lora",
+    "forest_clip.tools.build_semalign_geo_cache",
+    "forest_llava.tools.build_semantic_cache",
+    "forest_llava.eval.generate_predictions",
+    "forest_llava.eval.eval_forestllava",
+    "third_party.geotreeclip.model_loading",
 )
 
 
@@ -112,6 +117,28 @@ class RepositorySmokeTest(unittest.TestCase):
             self.assertEqual(tuple(item["sar"].shape), (1, 2, 6, 6))
             self.assertEqual(tuple(item["geo"].shape), (27,))
             self.assertTrue(bool(item["modality_mask"].all()))
+
+    def test_semantic_cache_builder_reads_species_profiles(self):
+        from forest_llava.tools.build_semantic_cache import _load_species_taxonomy
+
+        with TemporaryDirectory() as temp_dir:
+            profile_path = Path(temp_dir) / "species_profiles_50.json"
+            profile_path.write_text(
+                json.dumps({
+                    "Example species": {
+                        "genus": "Exampleg",
+                        "family": "Examplef",
+                        "life_form": "tree",
+                        "common_name": "Example",
+                    }
+                }),
+                encoding="utf-8",
+            )
+            taxonomy = _load_species_taxonomy(str(profile_path), ["Example species"])
+            self.assertEqual(taxonomy["Example species"]["genus"], "Exampleg")
+            self.assertEqual(taxonomy["Example species"]["family"], "Examplef")
+            self.assertEqual(taxonomy["Example species"]["life_form"], "tree")
+            self.assertEqual(_load_species_taxonomy("", ["Example species"]), {})
 
 
 if __name__ == "__main__":

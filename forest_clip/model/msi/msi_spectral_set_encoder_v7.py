@@ -612,7 +612,7 @@ class ForestMSISpectralSetEncoderV7(nn.Module):
                         nn.init.zeros_(m.bias)
 
     def _load_text_encoder(self, checkpoint_path: str, clip_model_name: str, local_files_only: bool) -> None:
-        from model_loading import load_geotreeclip_checkpoint
+        from third_party.geotreeclip.model_loading import load_geotreeclip_checkpoint
 
         ggt, _ = load_geotreeclip_checkpoint(
             checkpoint_path=checkpoint_path,

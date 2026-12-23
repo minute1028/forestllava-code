@@ -79,9 +79,15 @@ python -m forest_clip.train.geo.train_semalign_geo_fusion --help
 # Stage 4: connector warm-up followed by instruction LoRA
 python -m forest_llava.train.train_connector_warmup --help
 python -m forest_llava.train.train_instruction_lora --help
+
+# Dataset caches, semantic evidence caches, and evaluation
+python -m forest_clip.tools.build_semalign_geo_cache --help
+python -m forest_llava.tools.build_semantic_cache --help
+python -m forest_llava.eval.generate_predictions --help
+python -m forest_llava.eval.eval_forestllava --help
 ```
 
-Stage 4 requires instruction data and semantic feature caches produced by the earlier stages. The configuration file is `configs/stage4/forestllava_rsllava_7b.yaml`. Complete stage-by-stage commands, expected intermediate files, Stage-3 semantic export and Geo cache generation, and Stage-4 instruction setup are provided in [`docs/reproducibility.md`](docs/reproducibility.md).
+Stage 4 requires instruction data, Stage-3 Geo caches, and semantic evidence caches produced by the earlier stages (`forest_clip.tools.build_semalign_geo_cache` and `forest_llava.tools.build_semantic_cache`). The configuration file is `configs/stage4/forestllava_rsllava_7b.yaml`. Complete stage-by-stage commands, expected intermediate files, Stage-3 semantic export and cache generation, and Stage-4 instruction setup are provided in [`docs/reproducibility.md`](docs/reproducibility.md).
 
 ## Dataset reader and GeoTreeCLIP components
 

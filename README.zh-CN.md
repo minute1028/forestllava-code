@@ -76,7 +76,15 @@ python -m forest_clip.train.geo.train_semalign_geo_fusion --help
 # 第 4 阶段：连接器预热与指令 LoRA
 python -m forest_llava.train.train_connector_warmup --help
 python -m forest_llava.train.train_instruction_lora --help
+
+# 数据缓存、语义证据缓存与评估
+python -m forest_clip.tools.build_semalign_geo_cache --help
+python -m forest_llava.tools.build_semantic_cache --help
+python -m forest_llava.eval.generate_predictions --help
+python -m forest_llava.eval.eval_forestllava --help
 ```
+
+第 4 阶段需要指令数据、第 3 阶段的 Geo 缓存以及由 `forest_llava.tools.build_semantic_cache` 生成的语义证据缓存。配置文件为 `configs/stage4/forestllava_rsllava_7b.yaml`。
 
 运行轻量配置与导入测试：
 

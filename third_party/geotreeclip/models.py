@@ -8,7 +8,7 @@ hf_logging.set_verbosity_error()
 
 
 def adapt_patch_embedding_channels(weight: torch.Tensor, target_in_channels: int) -> torch.Tensor:
-    """Adapt patch-embedding weights to a target channel count by copying existing channels and initializing added channels from the channel mean."""
+    """按通道复制和均值初始化规则适配 patch embedding 权重。"""
     if weight.ndim != 4:
         raise ValueError(f"Expected 4D patch embedding weight, got shape {tuple(weight.shape)}")
 
@@ -36,7 +36,7 @@ def adapt_patch_embedding_channels(weight: torch.Tensor, target_in_channels: int
 
 
 def get_clip_vision_embeddings(model: CLIPVisionModel):
-    """Return the CLIP vision embedding module across supported Transformers versions."""
+    """兼容不同 transformers 版本的 CLIPVisionModel embedding 入口。"""
     if hasattr(model, "vision_model") and hasattr(model.vision_model, "embeddings"):
         return model.vision_model.embeddings
     if hasattr(model, "embeddings"):
@@ -44,8 +44,74 @@ def get_clip_vision_embeddings(model: CLIPVisionModel):
     raise AttributeError("CLIPVisionModel has neither vision_model.embeddings nor embeddings")
 
 
+class CLIPViTFeatureExtractor(nn.Module):
+    """使用CLIP-ViT提取单张图片特征"""
+    def __init__(self, clip_model_name="openai/clip-vit-base-patch16", in_channels=10, local_files_only=False):
+        super().__init__()
+        # 添加ignore_mismatched_sizes=True来抑制警告
+        self.model = CLIPVisionModel.from_pretrained(
+            clip_model_name,
+            ignore_mismatched_sizes=True,
+            local_files_only=local_files_only,
+        )
+
+        # 修改第一层以适应指定通道输入
+        embeddings = get_clip_vision_embeddings(self.model)
+        original_patch_embedding = embeddings.patch_embedding
+        original_embedding = original_patch_embedding.weight
+        new_embedding = adapt_patch_embedding_channels(original_embedding, in_channels)
+        embeddings.patch_embedding = nn.Conv2d(
+            in_channels,
+            original_embedding.shape[0],
+            kernel_size=original_patch_embedding.kernel_size,
+            stride=original_patch_embedding.stride,
+            bias=False,
+        )
+        embeddings.patch_embedding.weight = nn.Parameter(new_embedding)
+
+    def forward(self, x):
+        # x: (B, C, H, W)
+        # 上采样到224x224
+        x = F.interpolate(x, size=(224, 224), mode='bilinear', align_corners=False)
+
+        # 获取特征
+        outputs = self.model(x)
+        features = outputs.last_hidden_state[:, 0, :]  # [B, 768]
+        return features
 
 
+class CLIPViT16(nn.Module):
+    """使用CLIP-ViT提取单张图片特征，支持10通道输入，patch size=16，输入自动上采样到16x16"""
+
+    def __init__(self, clip_model_name="openai/clip-vit-base-patch16", in_channels=10, local_files_only=False):
+        super().__init__()
+        config = CLIPVisionConfig.from_pretrained(
+            clip_model_name, local_files_only=local_files_only,
+        )
+        config.image_size = 16
+        config.patch_size = 16
+        config.hidden_size = 768
+        self.model = CLIPVisionModel(config)
+
+        embeddings = get_clip_vision_embeddings(self.model)
+        original_embedding = embeddings.patch_embedding.weight
+        new_embedding = adapt_patch_embedding_channels(original_embedding, in_channels)
+        embeddings.patch_embedding = nn.Conv2d(
+            in_channels, 768, kernel_size=(16, 16), stride=(16, 16), bias=False
+        )
+        embeddings.patch_embedding.weight = nn.Parameter(new_embedding)
+
+        num_positions = 2
+        original_pos = embeddings.position_embedding.weight
+        new_pos = nn.Embedding(num_positions, 768)
+        new_pos.weight.data = original_pos[:num_positions]
+        embeddings.position_embedding = new_pos
+        embeddings.register_buffer("position_ids", torch.arange(num_positions).expand((1, -1)))
+
+    def forward(self, x):
+        x = F.interpolate(x, size=(16, 16), mode='bilinear', align_corners=False)
+        outputs = self.model(x)
+        return outputs.last_hidden_state[:, 0, :]
 
 
 class CLIPViT224(nn.Module):
@@ -118,16 +184,61 @@ class CLIPViT224(nn.Module):
         return outputs.last_hidden_state[:, 0, :], outputs.last_hidden_state[:, 1:]  # CLS + patches
     
 
+class SelfAttentionFeatureExtractor(nn.Module):
+    def __init__(self, input_dim=768, attn_heads=4):
+        super().__init__()
+        self.attn = nn.MultiheadAttention(embed_dim=input_dim, num_heads=attn_heads, batch_first=True)
+        self.global_pool = nn.AdaptiveAvgPool1d(1)  # 池化到(1, C)
+
+    def forward(self, x):
+        # x: (B, T, C)
+        attn_out, _ = self.attn(x, x, x)  # (B, T, C)
+        x = attn_out.transpose(1,2)       # (B, C, T)
+        feat = self.global_pool(x).squeeze(-1)  # (B, C)
+        return feat
 
 
+class TemporalFeatureExtractor(nn.Module):
+    """时序特征提取器，结合CLIP-ViT和时序注意力"""
+    def __init__(self, in_channels=10, clip_model_name="openai/clip-vit-base-patch16", local_files_only=False):
+        super().__init__()
+        self.clip_vit = CLIPViT16(
+            clip_model_name=clip_model_name,
+            in_channels=in_channels,
+            local_files_only=local_files_only,
+        )
+        self.temporal_attention = SelfAttentionFeatureExtractor(input_dim=768, attn_heads=4)
+        
+    def forward(self, x, mask=None):
+        # x: (B, T, C, H, W)
+        B, T, C, H, W = x.shape
+        
+        # 重塑张量以进行批处理
+        # 将时间维度合并到批次维度中
+        x_reshaped = x.reshape(B * T, C, H, W)
+        
+        # 批量处理所有时间步
+        features = self.clip_vit(x_reshaped)
+        
+        # 恢复原始形状
+        features = features.reshape(B, T, -1)
+        
+        # 应用掩码
+        if mask is not None:
+            features = features * mask.unsqueeze(-1)
+        
+        # 使用时序注意力
+        temporal_features = self.temporal_attention(features)
+        
+        return temporal_features
 
 
 class AuxiliaryEncoder(nn.Module):
-    """Encode geographic coordinates, terrain, soil moisture, and bioclimatic variables."""
+    """辅助数据编码器，处理地理位置、地形、土壤湿度和生物气候变量"""
     def __init__(self, hidden_dim=256, out_dim=256):
         super().__init__()
         
-        # Feature-group encoders.
+        # 特征分组编码器
         self.geo_encoder = nn.Sequential(
             nn.Linear(3, hidden_dim),  # longitude, latitude, elevation
             nn.LayerNorm(hidden_dim),
@@ -152,18 +263,18 @@ class AuxiliaryEncoder(nn.Module):
             nn.ReLU()
         )
         
-        # Fuse the feature groups.
+        # 特征融合
         self.fusion = nn.Sequential(
             nn.Linear(hidden_dim * 4, out_dim),
             nn.LayerNorm(out_dim),
             nn.ReLU()
         )
         
-        # Initialize the weights.
+        # 初始化权重
         self._init_weights()
         
     def _init_weights(self):
-        """Initialize module parameters."""
+        """初始化权重"""
         for m in self.modules():
             if isinstance(m, nn.Linear):
                 nn.init.kaiming_normal_(m.weight)
@@ -171,27 +282,26 @@ class AuxiliaryEncoder(nn.Module):
                     nn.init.zeros_(m.bias)
                     
     def forward(self, x):
-        """Encode normalized auxiliary variables.
-
-Args:
-    x: Tensor with shape [B, num_features].
-
-Returns:
-    Encoded features with shape [B, out_dim]."""
+        """
+        Args:
+            x: 归一化后的特征张量 [B, num_features]
+        Returns:
+            features: 编码后的特征向量 [B, out_dim]
+        """
         
-        # Split the input features.
-        geo_features = x[:, :3]  # Geographic features.
-        terrain_features = x[:, 3:5]  # Terrain features.
-        soil_features = x[:, 5:8]  # Soil-moisture features.
-        bio_features = x[:, 8:]  # Bioclimatic features.
+        # 分割特征
+        geo_features = x[:, :3]  # 地理特征
+        terrain_features = x[:, 3:5]  # 地形特征
+        soil_features = x[:, 5:8]  # 土壤湿度特征
+        bio_features = x[:, 8:]  # 生物气候特征
         
-        # Encode each feature group.
+        # 编码各个特征组
         geo_encoded = self.geo_encoder(geo_features)
         terrain_encoded = self.terrain_encoder(terrain_features)
         soil_encoded = self.soil_encoder(soil_features)
         bio_encoded = self.bio_encoder(bio_features)
         
-        # Fuse the feature groups.
+        # 特征融合
         combined = torch.cat([
             geo_encoded,
             terrain_encoded,
@@ -204,7 +314,9 @@ Returns:
 
 
 class MixedTextEncoder(nn.Module):
-    """Join taxonomy-level text fields and encode them with the CLIP text model."""
+    """
+    混合文本编码器：将所有层级文本拼接为一句，送入CLIP文本编码器
+    """
     def __init__(self, clip_model_name="openai/clip-vit-base-patch16", sep_token=" / ", local_files_only=False):
         super().__init__()
         self.tokenizer = CLIPTokenizer.from_pretrained(
@@ -218,14 +330,14 @@ class MixedTextEncoder(nn.Module):
         self.sep_token = sep_token
 
     def forward(self, text_data):
-        """Encode taxonomy text records.
-
-Args:
-    text_data: Batch of dictionaries containing taxonomy fields.
-
-Returns:
-    Text features with shape [B, 512]."""
-        # Concatenate taxonomy-level text fields.
+        """
+        Args:
+            text_data: 字典列表，每个元素包含多个层级文本
+                [{'level0': '...', 'level1_family': '...', 'level2_genus': '...', 'level3_species': '...'}]
+        Returns:
+            features: [B, 512]，每个样本的文本特征
+        """
+        # 拼接各层级文本
         mixed_texts = [
             self.sep_token.join([
                 item['level0'],
@@ -241,17 +353,167 @@ Returns:
         return outputs.pooler_output  # [B, 512]
 
 
+class GeoTreeClip(nn.Module):
+    """
+    基于CLIP的树种识别模型，支持多层级分类和对比学习
+    """
+    def __init__(
+        self,
+        temperature=0.07,
+        in_channels=10,
+        clip_model_name="openai/clip-vit-base-patch16",
+        local_files_only=False,
+    ):
+        super().__init__()
+        self.temporal_extractor = TemporalFeatureExtractor(
+            in_channels=in_channels,
+            clip_model_name=clip_model_name,
+            local_files_only=local_files_only,
+        )
+        self.auxiliary_encoder = AuxiliaryEncoder()
+        self.text_encoder = MixedTextEncoder(
+            clip_model_name=clip_model_name,
+            local_files_only=local_files_only,
+        )
+        
+        # 图像特征投影层，将768维投影到512维
+        self.image_projection = nn.Sequential(
+            nn.Linear(768, 512),
+            nn.LayerNorm(512),
+            nn.ReLU()
+        )
+        
+        # 辅助特征投影层，将256维投影到512维
+        self.aux_projection = nn.Sequential(
+            nn.Linear(256, 512),
+            nn.LayerNorm(512),
+            nn.ReLU()
+        )
+        
+        # 特征融合层
+        self.fusion = nn.Sequential(
+            nn.Linear(512 + 512, 512),  # 融合图像和辅助特征
+            nn.LayerNorm(512),
+            nn.ReLU()
+        )
+        
+        # 归一化层
+        self.image_normalizer = CLIPNormalizer()
+        self.auxiliary_normalizer = AuxiliaryNormalizer()
+        
+        self.temperature = temperature
+        
+    def forward(self, images, text_data, auxiliary_data, image_mask, aux_mask):
+        # 归一化图像数据
+        images = self.image_normalizer(images, image_mask)
+        
+        # 归一化辅助数据
+        auxiliary_features = self.auxiliary_normalizer(auxiliary_data, aux_mask)
+        
+        # 提取时间序列特征
+        image_features = self.temporal_extractor(images, image_mask)
+        image_features = self.image_projection(image_features)  # [B, 512]
+        
+        # 提取辅助数据特征
+        aux_features = self.auxiliary_encoder(auxiliary_features)
+        aux_features = self.aux_projection(aux_features)  # [B, 512]
+        
+        # 特征融合
+        combined_features = self.fusion(
+            torch.cat([image_features, aux_features], dim=1)
+        )
+        
+        # 提取文本特征
+        text_features = self.text_encoder(text_data)  # 每个层级都是 [B, 512]
+        
+        return combined_features, text_features
 
 
+class CLIPContrastiveLoss(nn.Module):
+    """
+    标准CLIP对比损失（对称InfoNCE），适用于单一文本特征
+    """
+
+    def __init__(self, temperature=0.07):
+        super().__init__()
+        self.temperature = temperature
+
+    def forward(self, image_features, text_features):
+        """
+        Args:
+            image_features: [B, D]
+            text_features: [B, D]
+        Returns:
+            loss: 标量
+        """
+        # L2归一化
+        image_features = F.normalize(image_features, dim=-1)
+        text_features = F.normalize(text_features, dim=-1)
+
+        # 相似度矩阵 [B, B]
+        logits = torch.matmul(image_features, text_features.t()) / self.temperature
+        labels = torch.arange(logits.size(0), device=logits.device)
+
+        # 图像到文本
+        loss_i2t = F.cross_entropy(logits, labels)
+        # 文本到图像
+        loss_t2i = F.cross_entropy(logits.t(), labels)
+
+        return (loss_i2t + loss_t2i) / 2
 
 
+class CLIPNormalizer(nn.Module):
+    """
+    简单的归一化层，将数据归一化到(-1,1)范围
+    与CLIP保持一致，使用固定的归一化方式
+    """
+    def __init__(self):
+        super().__init__()
+        
+    def forward(self, x, mask=None):
+        """
+        前向传播
+        Args:
+            x: 输入张量 [B, T, C, H, W]
+            mask: 可选，用于标记有效值 [B, T]
+        Returns:
+            normalized: 归一化后的张量，维度与输入相同
+        """
+        # 计算每个通道的最小值和最大值
+        if mask is not None:
+            # 扩展mask到与x相同的维度 [B, T, 1, 1, 1]
+            valid_mask = mask.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
+            x_masked = torch.where(valid_mask, x, torch.zeros_like(x))
+            # 在batch和time维度上计算最小最大值 [C]
+            min_val = x_masked.reshape(-1, x.shape[2], x.shape[3], x.shape[4]).min(dim=0)[0].min(dim=1)[0].min(dim=1)[0]
+            max_val = x_masked.reshape(-1, x.shape[2], x.shape[3], x.shape[4]).max(dim=0)[0].max(dim=1)[0].max(dim=1)[0]
+        else:
+            # 在batch和time维度上计算最小最大值 [C]
+            min_val = x.reshape(-1, x.shape[2], x.shape[3], x.shape[4]).min(dim=0)[0].min(dim=1)[0].min(dim=1)[0]
+            max_val = x.reshape(-1, x.shape[2], x.shape[3], x.shape[4]).max(dim=0)[0].max(dim=1)[0].max(dim=1)[0]
+        
+        # 归一化到(0,1)，保持输入维度
+        normalized = (x - min_val[None, None, :, None, None]) / \
+                    (max_val[None, None, :, None, None] - min_val[None, None, :, None, None] + 1e-6)
+        
+        # 归一化到(-1,1)
+        normalized = 2.0 * normalized - 1.0
+        
+        # 处理无效值
+        if mask is not None:
+            normalized = torch.where(valid_mask, normalized, torch.zeros_like(normalized))
+        
+        return normalized
 
 
 class AuxiliaryNormalizer(nn.Module):
-    """Normalize auxiliary features to [-1, 1] using the supplied validity mask."""
+    """
+    辅助数据归一化层，将辅助数据归一化到(-1,1)范围
+    使用dataloader提供的aux_mask处理缺失值
+    """
     def __init__(self):
         super().__init__()
-        # Define the feature order for consistent processing.
+        # 定义特征顺序，确保一致性
         self.geo_fields = ['longitude', 'latitude', 'elevation']
         self.terrain_fields = ['slope', 'aspect']
         self.soil_fields = ['soil_moisture_0_5cm', 'soil_moisture_5_15cm', 'soil_moisture_15_30cm']
@@ -259,42 +521,42 @@ class AuxiliaryNormalizer(nn.Module):
         self.all_fields = self.geo_fields + self.terrain_fields + self.soil_fields + self.bio_fields
         
     def forward(self, x, mask):
-        """Normalize a batch of auxiliary-feature dictionaries.
-
-Args:
-    x: Batch of dictionaries containing numeric features.
-    mask: Validity mask with shape [B, num_features].
-
-Returns:
-    Normalized feature tensor with shape [B, num_features]."""
+        """
+        前向传播
+        Args:
+            x: 辅助数据字典列表，每个字典包含数值型特征
+            mask: 辅助数据掩码 [B, num_features]，来自dataloader的aux_mask
+        Returns:
+            normalized: 归一化后的特征张量 [B, num_features]
+        """
         batch_size = len(x)
         device = mask.device
         
-        # Convert dictionary values to tensors and handle missing values.
+        # 将字典数据转换为张量，处理None值
         features = []
         for sample in x:
             sample_features = []
             for field in self.all_fields:
                 value = sample[field]
-                # Use zero when a value is missing or masked out.
+                # 如果值为None或mask对应位置为False，使用0
                 if value is None:
                     sample_features.append(0.0)
                 else:
                     try:
                         sample_features.append(float(value))
                     except (ValueError, TypeError):
-                        # Use zero and log a warning when conversion fails.
+                        # 如果转换失败，使用0并记录警告
                         logging.warning(f"无法转换字段 {field} 的值 {value} 为浮点数，使用0替代")
                         sample_features.append(0.0)
             features.append(sample_features)
         
-        # Convert the values to a tensor with shape [B, num_features].
+        # 转换为张量 [B, num_features]
         features = torch.tensor(features, dtype=torch.float32, device=device)
         
-        # Use the mask to replace missing values with zero.
+        # 使用mask来处理缺失值，将缺失值位置设为0
         features = features * mask
         
-        # Compute statistics for each feature using valid values only.
+        # 对每个特征分别计算统计量，只使用有效值
         min_vals = []
         max_vals = []
         eps = 1e-6
@@ -308,11 +570,11 @@ Returns:
                 min_val = valid_values.min()
                 max_val = valid_values.max()
                 
-                # Handle features whose maximum equals their minimum.
+                # 处理最大值等于最小值的情况
                 if abs(max_val - min_val) < eps:
                     max_val = min_val + 1.0
             else:
-                # Use a safe default when a feature has no valid values.
+                # 如果该特征完全没有有效值，使用安全的默认值
                 min_val = 0.0
                 max_val = 1.0
             
@@ -322,10 +584,94 @@ Returns:
         min_vals = torch.tensor(min_vals, dtype=torch.float32, device=device)
         max_vals = torch.tensor(max_vals, dtype=torch.float32, device=device)
         
-        # Normalize values to [-1, 1].
+        # 归一化到(-1,1)范围
         normalized = 2.0 * ((features - min_vals) / (max_vals - min_vals + eps)) - 1.0
         
-        # Keep missing values at zero.
+        # 确保缺失值位置为0
         normalized = normalized * mask
         
         return normalized
+
+
+# 测试代码
+if __name__ == "__main__":
+    # 创建测试数据
+    batch_size = 2
+    x = torch.randn(batch_size, 12, 10, 5, 5)  # [B, T, C, H, W]
+    mask = torch.ones(batch_size, 12, dtype=torch.bool)  # 所有时间步都有效
+
+    # 创建归一化器
+    normalizer = CLIPNormalizer()
+
+    # 归一化
+    normalized_x = normalizer(x, mask)
+    print(normalized_x.shape)
+
+    # 创建模型
+    model = TemporalFeatureExtractor()
+
+    # 前向传播
+    features = model(normalized_x, mask)
+    print("输入形状:", normalized_x.shape)
+    print("输出特征形状:", features.shape)  # 应该是 [batch_size, 768]
+
+    # 创建测试数据 - 模拟真实数据格式
+    auxiliary_data = []
+    for i in range(batch_size):
+        sample = {
+            'longitude': -65.0 + i,  # 模拟不同的经度
+            'latitude': 18.0 + i,    # 模拟不同的纬度
+            'elevation': 410 + i * 10,
+            'slope': 14 + i,
+            'aspect': 68 + i,
+            'soil_moisture_0_5cm': 309 + i,
+            'soil_moisture_5_15cm': 295 + i,
+            'soil_moisture_15_30cm': 284 + i
+        }
+        # 添加生物气候特征
+        for j in range(1, 20):
+            sample[f'bio{j:02d}'] = 200 + j + i
+        auxiliary_data.append(sample)
+
+    # 创建掩码 - 27个特征 (3 geo + 2 terrain + 3 soil + 19 bio)
+    mask_aux = torch.ones(batch_size, 27, dtype=torch.bool)
+    # 随机将一些特征标记为缺失
+    mask_aux[0, [1, 5, 10]] = False  # 第一个样本的一些特征缺失
+    mask_aux[1, [0, 6, 15]] = False  # 第二个样本的一些特征缺失
+
+    # 创建归一化器
+    normalizer = AuxiliaryNormalizer()
+
+    # 归一化
+    normalized_aux = normalizer(auxiliary_data, mask_aux)
+    print(normalized_aux.shape)
+
+    # 创建模型
+    model = AuxiliaryEncoder()
+
+    # 前向传播
+    features = model(normalized_aux)
+    print("\n输出特征形状:", features.shape)  # 应该是 [batch_size, 256]
+
+    text_data = [{
+        'level0': 'Deciduous Broadleaf',
+        'level1_family': 'Phytolaccaceae',
+        'level2_genus': 'Phytolacca',
+        'level3_species': 'Phytolacca icosandra',
+        'category': 'Frequent'
+    }] * 2
+
+    model = MixedTextEncoder()
+
+    # 前向传播
+    features = model(text_data)
+    print("输入文本数据:")
+    print(text_data)
+    print("\n输出特征形状:", features.shape)  # 应该是 [2, 512]
+
+
+    # 创建模型
+    model = GeoTreeClip()
+    image_features, text_features = model(x, text_data, auxiliary_data, mask, mask_aux)
+    print("图像特征形状:", image_features.shape)  # [batch_size, 512]
+    print("文本特征形状:", text_features.shape)

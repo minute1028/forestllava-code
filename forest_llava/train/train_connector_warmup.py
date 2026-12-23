@@ -15,8 +15,8 @@ from torch.utils.data import DataLoader
 from forest_llava.data.instruction_dataset import (  # noqa: E402
     ForestLLaVACollator,
     ForestLLaVAInferenceCollator,
-    audit_inference_sequence_lengths,
-    audit_training_sequence_lengths,
+    check_inference_sequence_lengths,
+    check_training_sequence_lengths,
 )
 from forest_llava.data.semantic_cache import SemanticEvidenceCache  # noqa: E402
 from forest_llava.eval.eval_forestllava import generate_predictions  # noqa: E402
@@ -121,17 +121,17 @@ def main() -> None:
     val_cache = SemanticEvidenceCache.load(config["val_cache"])
     selection_samples = int(config.get("selection_validation_samples", 1000))
     val_query_ds = stratified_validation_subset(val_query_ds, val_cache, selection_samples, seed)
-    sequence_audits = [
-        audit_training_sequence_lengths(train_ds, collate, "connector_train"),
-        audit_training_sequence_lengths(val_ds, collate, "connector_validation"),
-        audit_inference_sequence_lengths(
+    sequence_checks = [
+        check_training_sequence_lengths(train_ds, collate, "connector_train"),
+        check_training_sequence_lengths(val_ds, collate, "connector_validation"),
+        check_inference_sequence_lengths(
             val_query_ds,
             ForestLLaVAInferenceCollator(tokenizer, max_length=max_length),
             "connector_validation_queries",
         ),
     ]
-    for report in sequence_audits:
-        print(f"sequence length audit passed: {json.dumps(report, sort_keys=True)}")
+    for report in sequence_checks:
+        print(f"sequence length check passed: {json.dumps(report, sort_keys=True)}")
     batch_size = int(config.get("connector_warmup", {}).get("batch_size", 8))
     grad_accum_steps = int(config.get("connector_warmup", {}).get("gradient_accumulation_steps", 1))
     sampler = build_preserve_recover_sampler(train_ds, seed)
