@@ -1,6 +1,6 @@
 # Forest-LLaVA training code
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+中文版：[README.zh-CN.md](README.zh-CN.md)
 
 This repository contains the code for the four-stage Forest-LLaVA pipeline. Stage 1 trains the Optical, MSI, and SAR encoders. Stage 2 trains ForestFusion. Stage 3 performs semantic alignment and geographic calibration. Stage 4 trains the language connector and instruction-tuned language model.
 

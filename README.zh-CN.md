@@ -1,6 +1,6 @@
 # Forest-LLaVA 训练代码
 
-[English](README.md) | 简体中文
+English version：[README.md](README.md)
 
 本仓库包含 Forest-LLaVA 四阶段训练代码。第 1 阶段训练 Optical、MSI 和 SAR 编码器，第 2 阶段训练 ForestFusion，第 3 阶段进行语义对齐和地理校准，第 4 阶段训练语言连接器及指令微调模型。
 
