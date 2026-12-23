@@ -15,4 +15,4 @@ artifacts/
 
 The full asset list, expected paths, upstream sources, and licensing notes are in [`docs/pretrained-assets.md`](../docs/pretrained-assets.md). The four-stage command sequence and cache generation are in [`docs/reproducibility.md`](../docs/reproducibility.md).
 
-Released seed-42 model weights and the LoRA adapter are available in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Copy its `artifacts/checkpoints/` directory under the code repository's `artifacts/` directory. See [`docs/weights-release.md`](../docs/weights-release.md) for the layout, download command, and manifest fields.
+Released mainline model weights and the LoRA adapter are available in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Copy its `artifacts/checkpoints/` directory under the code repository's `artifacts/` directory. See [`docs/weights-release.md`](../docs/weights-release.md) for the layout, download command, and manifest fields.

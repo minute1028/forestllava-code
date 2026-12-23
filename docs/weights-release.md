@@ -1,6 +1,6 @@
 # Model weight release layout
 
-The GitHub repository stores code, configurations, and documentation. Released seed-42 checkpoints and adapters are hosted in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Preserve the relative directory layout expected by the YAML configuration files so the downloaded files can be placed under `artifacts/`.
+The GitHub repository stores code, configurations, and documentation. Released mainline checkpoints and adapters are hosted in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Preserve the relative directory layout expected by the YAML configuration files so the downloaded files can be placed under `artifacts/`.
 
 ## Hugging Face repository layout
 
@@ -20,6 +20,8 @@ artifacts/
     forestllava_llm/              Stage 4 connector and instruction-tuned adapter
 ```
 
+The `seed42` directory names are kept because the YAML configurations and Python defaults use these canonical paths.
+
 Download the repository and copy its `artifacts/checkpoints/` directory under `artifacts/` in this code repository:
 
 ```bash
@@ -30,8 +32,8 @@ mkdir -p artifacts
 cp -r ../forestllava-codeweights/artifacts/checkpoints artifacts/
 ```
 
-If direct Hugging Face access is slow or unavailable, use `HF_ENDPOINT=https://hf-mirror.com` with `huggingface-cli download` or clone from a mirror. The released weights cover the seed-42 US-50 mainline. Upstream pretrained backbones and language models are not included; follow [`pretrained-assets.md`](pretrained-assets.md) to obtain them from their original providers. The optional GGT-MSI teacher checkpoint is not included in the public repository. The LoRA adapter's `adapter_config.json` uses `Intel/neural-chat-7b-v3-3` as `base_model_name_or_path`; override it when loading with a local NeuralChat snapshot.
+If direct Hugging Face access is slow or unavailable, use `HF_ENDPOINT=https://hf-mirror.com` with `huggingface-cli download` or clone from a mirror. The released weights cover the US-50 mainline as a single-seed set; the other seeds used for the manuscript's three-seed averages are not included. Upstream pretrained backbones and language models are not included; follow [`pretrained-assets.md`](pretrained-assets.md) to obtain them from their original providers. The optional GGT-MSI teacher checkpoint is not included in the public repository. The LoRA adapter's `adapter_config.json` uses `Intel/neural-chat-7b-v3-3` as `base_model_name_or_path`; override it when loading with a local NeuralChat snapshot.
 
 ## Manifest fields
 
-For each weight file, `manifest.json` records the stage, model component, seed, repository-relative path, exact byte size, SHA-256 checksum, checkpoint format, corresponding configuration, required base models, upstream sources, and redistribution note. The model card describes the supported task, expected data layout, and code repository. Keep the code repository's Git history free of large weight files.
+For each weight file, `manifest.json` records the stage, model component, repository-relative path, exact byte size, SHA-256 checksum, checkpoint format, corresponding configuration, required base models, upstream sources, and redistribution note. The model card describes the supported task, expected data layout, and code repository. Keep the code repository's Git history free of large weight files.
