@@ -1,31 +1,37 @@
 # Model weight release layout
 
-The GitHub repository stores code, configurations, and documentation. Model checkpoints and adapters are intended for a separate Hugging Face model repository. Preserve the relative directory layout expected by the YAML configuration files so the downloaded files can be placed under `artifacts/`.
+The GitHub repository stores code, configurations, and documentation. Released seed-42 checkpoints and adapters are hosted in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Preserve the relative directory layout expected by the YAML configuration files so the downloaded files can be placed under `artifacts/`.
 
-## Suggested Hugging Face repository layout
+## Hugging Face repository layout
 
 ```text
 README.md                         Model card and download instructions
+README.zh-CN.md                   Chinese model card
 manifest.json                     File names, stages, sizes, checksums, and requirements
 artifacts/
-  pretrained/                     Only if redistribution terms allow it
   checkpoints/
-    baselines/sar_50species/       Optional SAR warm-start baseline
-    forestclip_optical/seed42/     Stage 1 Optical checkpoint
-    forestclip_msi/seed42/         Stage 1 MSI checkpoint
-    forestclip_sar/seed42/         Stage 1 SAR checkpoint
-    forestclip_fusion/seed42/      Stage 2 ForestFusion checkpoint
-    forestclip_semclip/seed42/     Stage 3 single-modal / fused SemAlign checkpoints
-    forestclip_geo/seed42/         Stage 3 Geo calibration checkpoint
-    forestllava_llm/               Stage 4 connector and instruction-tuned weights
-  adapters/                        Released LoRA or other adapter weights
-  caches/                          Optional precomputed Stage 3 semantic/Geo caches
+    baselines/sar_50species/      Optional SAR warm-start baseline
+    forestclip_optical/seed42/    Stage 1 Optical checkpoint
+    forestclip_msi/seed42/        Stage 1 MSI checkpoint
+    forestclip_sar/seed42/        Stage 1 SAR checkpoint
+    forestclip_fusion/seed42/     Stage 2 ForestFusion checkpoint
+    forestclip_semclip/seed42/    Stage 3 single-modal and fused SemAlign checkpoints
+    forestclip_geo/seed42/        Stage 3 Geo calibration checkpoint
+    forestllava_llm/              Stage 4 connector and instruction-tuned adapter
 ```
 
-Only upload files intended for public distribution. Pretrained files belonging to other projects should be included only when their terms explicitly allow redistribution. Otherwise, document the source and let users obtain them from the original provider.
+Download the repository and copy its `artifacts/checkpoints/` directory under `artifacts/` in this code repository:
 
-## Recommended manifest fields
+```bash
+git lfs install
+git xet install
+git clone https://huggingface.co/minute1028/forestllava-codeweights ../forestllava-codeweights
+mkdir -p artifacts
+cp -r ../forestllava-codeweights/artifacts/checkpoints artifacts/
+```
 
-For each weight file, record the stage, model component, file name, size, SHA-256 checksum, checkpoint format, corresponding configuration, required base model, upstream source, and applicable license terms. The model card should also describe the supported task, expected data layout, and the code revision used to produce the file.
+If direct Hugging Face access is slow or unavailable, use `HF_ENDPOINT=https://hf-mirror.com` with `huggingface-cli download` or clone from a mirror. The released weights cover the seed-42 US-50 mainline. Upstream pretrained backbones and language models are not included; follow [`pretrained-assets.md`](pretrained-assets.md) to obtain them from their original providers. The optional GGT-MSI teacher checkpoint is not included in the public repository. The LoRA adapter's `adapter_config.json` uses `Intel/neural-chat-7b-v3-3` as `base_model_name_or_path`; override it when loading with a local NeuralChat snapshot.
 
-After the Hugging Face repository is created, replace the placeholder instructions with its actual repository ID and add a matching download command. Keep the code repository's Git history free of large weight files.
+## Manifest fields
+
+For each weight file, `manifest.json` records the stage, model component, seed, repository-relative path, exact byte size, SHA-256 checksum, checkpoint format, corresponding configuration, required base models, upstream sources, and redistribution note. The model card describes the supported task, expected data layout, and code repository. Keep the code repository's Git history free of large weight files.

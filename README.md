@@ -4,7 +4,7 @@
 
 This repository contains the code for the four-stage Forest-LLaVA pipeline. Stage 1 trains the Optical, MSI, and SAR encoders. Stage 2 trains ForestFusion. Stage 3 performs semantic alignment and geographic calibration. Stage 4 trains the language connector and instruction-tuned language model.
 
-Code, dataset, and trained weights are distributed separately. The dataset repository is [ForestLLaVA dataset](https://github.com/minute1028/forestllava-dataset). The Hugging Face model repository will be linked here after it is created. Model files are not stored in this Git repository.
+Code, dataset, and trained weights are distributed separately. The dataset repository is [ForestLLaVA dataset](https://github.com/minute1028/forestllava-dataset). The released seed-42 US-50 checkpoints and LoRA adapter are in the Hugging Face model repository [Forest-LLaVA model weights](https://huggingface.co/minute1028/forestllava-codeweights). Model files are not stored in this Git repository.
 
 ## Repository layout
 
@@ -55,7 +55,7 @@ Run the import and configuration smoke tests with `python -m unittest discover -
 
 Training data and model files are kept outside Git. Run commands from the repository root. The default dataset location is `data/forestllava_dataset/`. The expected dataset folders include `验证子数据集/`, `遥感影像/光学/`, `遥感影像/多光谱/`, `遥感影像/SAR/`, and `标签/`. If the dataset is elsewhere, pass the corresponding path arguments or update the YAML configuration.
 
-Pretrained backbones are expected under `artifacts/pretrained/`. Stage checkpoints and adapters use `artifacts/checkpoints/` and `artifacts/adapters/`. Exported Stage-3 semantic features and Geo caches use `artifacts/exports/` and `artifacts/caches/`. Logs and other run outputs go under `outputs/`. These folders are excluded from Git. See [`docs/pretrained-assets.md`](docs/pretrained-assets.md) for the full asset list and expected paths, [`artifacts/README.md`](artifacts/README.md) for the local layout, and [`docs/reproducibility.md`](docs/reproducibility.md) for the complete four-stage command sequence and cache generation.
+Pretrained backbones are expected under `artifacts/pretrained/`. Stage checkpoints and adapters use `artifacts/checkpoints/` and `artifacts/adapters/`; the released seed-42 weights can be obtained from [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights) and copied under `artifacts/` with the layout in [`docs/weights-release.md`](docs/weights-release.md). Exported Stage-3 semantic features and Geo caches use `artifacts/exports/` and `artifacts/caches/`. Logs and other run outputs go under `outputs/`. These folders are excluded from Git. See [`docs/pretrained-assets.md`](docs/pretrained-assets.md) for the full asset list and expected paths, [`artifacts/README.md`](artifacts/README.md) for the local layout, and [`docs/reproducibility.md`](docs/reproducibility.md) for the complete four-stage command sequence and cache generation.
 
 ## Training entry points
 

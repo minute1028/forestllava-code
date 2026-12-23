@@ -4,7 +4,7 @@
 
 本仓库包含 Forest-LLaVA 四阶段训练代码。第 1 阶段训练 Optical、MSI 和 SAR 编码器，第 2 阶段训练 ForestFusion，第 3 阶段进行语义对齐和地理校准，第 4 阶段训练语言连接器及指令微调模型。
 
-代码、数据集和训练权重分开放置。数据集见 [ForestLLaVA 数据集仓库](https://github.com/minute1028/forestllava-dataset)。模型权重计划放在 Hugging Face 模型仓库，仓库创建后会补充链接。本 GitHub 代码仓库不存储数据集、检查点或适配器权重。
+代码、数据集和训练权重分开放置。数据集见 [ForestLLaVA 数据集仓库](https://github.com/minute1028/forestllava-dataset)。模型权重见 Hugging Face 模型仓库 [Forest-LLaVA 模型权重](https://huggingface.co/minute1028/forestllava-codeweights)。本 GitHub 代码仓库不存储数据集、检查点或适配器权重。
 
 ## 仓库分工
 
@@ -12,7 +12,7 @@
 |---|---|
 | GitHub 代码仓库 | 训练代码、配置、依赖说明、使用文档和轻量测试 |
 | GitHub 数据集仓库 | 数据集说明、划分文件、地理环境记录及影像获取入口 |
-| Hugging Face 模型仓库 | 四阶段训练产生的模型权重、适配器及对应模型卡 |
+| Hugging Face 模型仓库 | [四阶段训练产生的模型权重、适配器及对应模型卡](https://huggingface.co/minute1028/forestllava-codeweights) |
 
 ## 目录结构
 
@@ -52,7 +52,7 @@ pip install -r requirements/stage4.txt
 
 ## 数据集与模型文件
 
-数据和预训练模型权重不随代码仓库分发。默认数据路径为 `data/forestllava_dataset/`，目录结构和字段说明见数据集仓库。配置文件中的权重路径以仓库根目录为基准，默认位于 `artifacts/pretrained/`、`artifacts/checkpoints/` 和 `artifacts/adapters/`。第三阶段导出的语义特征和 Geo 缓存默认放在 `artifacts/exports/` 与 `artifacts/caches/`，这些目录同样不纳入 Git。完整的预训练资产路径和来源见 [`docs/pretrained-assets.md`](docs/pretrained-assets.md)，四阶段完整命令、语义特征导出和 Geo 缓存生成步骤见 [`docs/reproducibility.md`](docs/reproducibility.md)。Hugging Face 权重仓库创建后，将在这些文档中补充实际下载链接和文件清单。详情见 [`artifacts/README.md`](artifacts/README.md) 和 [`docs/weights-release.md`](docs/weights-release.md)。
+数据和预训练模型权重不随代码仓库分发。默认数据路径为 `data/forestllava_dataset/`，目录结构和字段说明见数据集仓库。配置文件中的权重路径以仓库根目录为基准，默认位于 `artifacts/pretrained/`、`artifacts/checkpoints/` 和 `artifacts/adapters/`。第三阶段导出的语义特征和 Geo 缓存默认放在 `artifacts/exports/` 与 `artifacts/caches/`，这些目录同样不纳入 Git。完整的预训练资产路径和来源见 [`docs/pretrained-assets.md`](docs/pretrained-assets.md)，四阶段完整命令、语义特征导出和 Geo 缓存生成步骤见 [`docs/reproducibility.md`](docs/reproducibility.md)。Hugging Face 权重仓库见 [Forest-LLaVA 模型权重](https://huggingface.co/minute1028/forestllava-codeweights)，其中 `manifest.json` 列出各文件的阶段、大小、SHA-256 与上游依赖。详情见 [`artifacts/README.md`](artifacts/README.md) 和 [`docs/weights-release.md`](docs/weights-release.md)。
 
 ## 训练入口
 

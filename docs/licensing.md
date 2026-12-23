@@ -29,7 +29,7 @@ The exact local paths expected by the training code are listed in [`pretrained-a
 
 ## Trained weights released by this project
 
-Stage 1–4 checkpoints, LoRA adapters, and model cards are distributed separately from this Git repository. Each released weight file should record its stage, base model, upstream dependencies, applicable license, file size, and SHA-256 checksum in the model repository manifest. Upstream pretrained files should only be included in that repository when their licenses explicitly allow redistribution; otherwise provide download instructions and source URLs.
+Seed-42 Stage 1–4 checkpoints, the instruction LoRA adapter, model cards, and `manifest.json` are distributed in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). The manifest records each file's stage, size, SHA-256 checksum, required base models, upstream sources, and redistribution status. Project-trained weights are released for research use; upstream components remain subject to their original licenses. Upstream pretrained files are not included in that repository and should only be redistributed when their licenses explicitly allow it; otherwise obtain them from the original providers using the links above.
 
 ## Attribution and redistribution checklist
 
