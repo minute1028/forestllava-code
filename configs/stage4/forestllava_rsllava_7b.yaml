@@ -25,14 +25,14 @@ selection_validation_samples: 1000
 
 # ---- Frozen front end and semantic caches ----
 # Canonical locations produced by docs/reproducibility.md. Override via FORESTLLAVA_* environment variables if needed.
-geo_checkpoint: "artifacts/checkpoints/forestclip_geo/best_model.pth"
+geo_checkpoint: "checkpoints/stage3/geo/calibration.pth"
 train_cache: "artifacts/caches/forestllava_semantic_evidence/train.pt"
 val_cache: "artifacts/caches/forestllava_semantic_evidence/val.pt"
 test_cache: "artifacts/caches/forestllava_semantic_evidence/test.pt"
 
 # Local output directories.
-output_experiment_dir: "outputs/experiments/forestllava_llm/forestllava_v1"
-output_checkpoint_dir: "artifacts/checkpoints/forestllava_llm/forestllava_v1"
+output_experiment_dir: "outputs/experiments/stage4/forestllava"
+output_checkpoint_dir: "outputs/checkpoints/stage4"
 
 # ---- Stage 4.1: connector warm-up ----
 connector_warmup:

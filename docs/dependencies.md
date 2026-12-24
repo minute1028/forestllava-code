@@ -59,8 +59,8 @@ Install a single stage with `pip install -r requirements/stage1.txt` through `pi
 
 The repository does not include the dataset or pretrained model files. Default data paths are relative to the repository root and point into `data/forestllava_dataset/`. The YAML files in `configs/` contain the default paths used by the later stages. See [`pretrained-assets.md`](pretrained-assets.md) for the complete asset list, expected paths, upstream sources, and licensing notes, and [`reproducibility.md`](reproducibility.md) for the four-stage command sequence and Geo cache generation.
 
-Pretrained files use paths under `artifacts/pretrained/`. The defaults include the RemoteCLIP, DINOv3, DeCUR, GGTClip, and CLIP assets referenced by the modality encoders. Stage checkpoints use `artifacts/checkpoints/`, adapters use `artifacts/adapters/`, and experiment output uses `outputs/experiments/`. Replace these paths in the configuration files or provide path arguments when assets are stored elsewhere.
+Upstream pretrained files use paths under `artifacts/pretrained/`. The defaults include the RemoteCLIP, DINOv3, DeCUR, GGTClip, and CLIP assets referenced by the modality encoders. Initialization adapters from upstream projects use `artifacts/adapters/`. Released Forest-LLaVA checkpoints use `checkpoints/`; new training checkpoints use `outputs/checkpoints/`, and experiment output uses `outputs/experiments/`. Replace these paths in the configuration files or provide path arguments when assets are stored elsewhere.
 
 ## Bundled model component
 
-The GeoTreeCLIP model module used by the pipeline is located in `third_party/geotreeclip/models.py`. The project-specific TIFF dataset reader is `forest_clip/data/forest_tif_dataset.py`. Both are imported as packages by the training entry points.
+The GeoTreeCLIP model module used by the pipeline is located in `third_party/geotreeclip/models.py`. The project-specific TIFF dataset reader is `forestllava/common/data/forest_tif_dataset.py`. Both are imported as packages by the training entry points.

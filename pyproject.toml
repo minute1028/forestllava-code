@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "forestllava"
-version = "0.1.0"
+version = "2.0.0"
 description = "Four-stage codebase for Forest-LLaVA and ForestFusion"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
@@ -73,4 +73,4 @@ dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["forest_clip*", "forest_llava*", "third_party*"]
+include = ["forestllava*", "third_party*"]

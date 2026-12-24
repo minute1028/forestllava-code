@@ -1,8 +1,8 @@
 # ForestFusion SemAlign v2: preserve the verified Stage-A fusion core and
 # combine fused/branch evidence only after projection into frozen GGT space.
 paths:
-  output_dir: "artifacts/checkpoints/forestclip_fusion/forestfusion_semalign_v2_50species"
-  exp_dir: "outputs/experiments/forestclip/forestfusion_semalign_v2_50species"
+  output_dir: "outputs/checkpoints/stage3/semalign"
+  exp_dir: "outputs/experiments/stage3/semalign"
   train_csv: "data/forestllava_dataset/验证子数据集/validation_train_50species.csv"
   val_csv: "data/forestllava_dataset/验证子数据集/validation_val_50species.csv"
   test_csv: "data/forestllava_dataset/验证子数据集/validation_test_50species.csv"
@@ -46,7 +46,7 @@ training:
   text_context_mode: "compact_ensemble_fusion"
   taxonomy_weight: 0.72
   description_weight: 0.28
-  optical_semalign_projector_ckpt: "artifacts/checkpoints/forestclip_semclip/optical/best_model.pth"
+  optical_semalign_projector_ckpt: "checkpoints/stage3/semalign/optical.pth"
   logit_scale_init: "reset"
   logit_scale_value: 0.10
   modality_mask_policy: "balanced_subsets"
@@ -57,10 +57,10 @@ training:
   mask_images_on_dropout: false
   encoder_use_geo: false
   # Initialization checkpoints for the released pipeline; explicit command-line paths take precedence.
-  visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/best_model.pth
-  optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/best_model.pth
-  msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/best_model.pth
-  sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/best_model.pth
+  visual_warmup_ckpt: checkpoints/stage2/forestfusion.pth
+  optical_purecls_ckpt: checkpoints/stage1/optical.pth
+  msi_purecls_ckpt: checkpoints/stage1/msi.pth
+  sar_purecls_ckpt: checkpoints/stage1/sar.pth
 
 model:
   common_dim: 512

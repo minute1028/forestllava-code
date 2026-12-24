@@ -1,1 +1,0 @@
-# ForestCLIP training entry points.

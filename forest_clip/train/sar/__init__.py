@@ -1,1 +1,0 @@
-"""ForestCLIP SAR Training Module."""

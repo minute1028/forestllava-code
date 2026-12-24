@@ -1,1 +1,0 @@
-# ForestCLIP loss functions.

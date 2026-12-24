@@ -13,19 +13,16 @@ configs/
   stage2/                 ForestFusion classification configuration
   stage3/                 Semantic alignment and Geo calibration configurations
   stage4/                 Language-model configuration
-forest_clip/
-  data/                   Forest dataset readers and feature utilities
-  model/                  Optical, MSI, SAR, fusion, text, and Geo modules
-  train/                  Stage 1–3 training entry points and shared training code
-  tools/                  Cache and data utilities
-forest_llava/
-  data/                   Instruction and semantic-cache readers
-  eval/                   Language-stage evaluation
-  model/                  Connector and Forest-LLaVA model
-  train/                  Stage 4 training entry points
+forestllava/
+  common/                 Shared datasets, losses, and model building blocks
+  stage1_single_modal/    Optical, MSI, and SAR encoders and training code
+  stage2_fusion/          ForestFusion models and classification training
+  stage3_semalign_geo/    SemAlign, Geo calibration, and semantic/Geo cache tools
+  stage4_language/        Connector, instruction LoRA, generation, and evaluation
 third_party/geotreeclip/  GeoTreeCLIP model components used by the pipeline
-artifacts/                Local pretrained models and checkpoints
-outputs/                  Training logs and experiment outputs
+artifacts/                Local upstream pretrained models and adapters
+checkpoints/              Released project weights, downloaded from Hugging Face
+outputs/                  Training checkpoints, logs, and experiment outputs
 ```
 
 Model-specific helper modules are located beside the encoders or trainers that use them. This keeps active dependencies within the corresponding stage packages.
@@ -55,7 +52,7 @@ Run the import and configuration smoke tests with `python -m unittest discover -
 
 Training data and model files are kept outside Git. Run commands from the repository root. The default dataset location is `data/forestllava_dataset/`. The expected dataset folders include `验证子数据集/`, `遥感影像/光学/`, `遥感影像/多光谱/`, `遥感影像/SAR/`, and `标签/`. If the dataset is elsewhere, pass the corresponding path arguments or update the YAML configuration. The split files and instructions are maintained in the [GitHub dataset repository](https://github.com/minute1028/forestllava-dataset), and the processed imagery and annotation archives are available from the [Hugging Face Dataset repository](https://huggingface.co/datasets/minute1028/forestllava-dataset).
 
-Pretrained backbones are expected under `artifacts/pretrained/`. Stage checkpoints and adapters use `artifacts/checkpoints/` and `artifacts/adapters/`; the released mainline weights can be obtained from [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights) and copied under `artifacts/` with the layout in [`docs/weights-release.md`](docs/weights-release.md). Exported Stage-3 semantic features and Geo caches use `artifacts/exports/` and `artifacts/caches/`. Logs and other run outputs go under `outputs/`. These folders are excluded from Git. See [`docs/pretrained-assets.md`](docs/pretrained-assets.md) for the full asset list and expected paths, [`artifacts/README.md`](artifacts/README.md) for the local layout, and [`docs/reproducibility.md`](docs/reproducibility.md) for the complete four-stage command sequence and cache generation.
+Upstream pretrained backbones and initialization adapters are expected under `artifacts/pretrained/` and `artifacts/adapters/`. The released project weights are distributed separately by [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights) under a stage-oriented `checkpoints/` layout. Clone that repository separately and move its `checkpoints/` directory to this code repository's root; the released checkpoint paths then match the configuration defaults. Newly trained checkpoints are written under `outputs/checkpoints/`. Exported Stage-3 semantic features and Geo caches use `artifacts/exports/` and `artifacts/caches/`. Logs and other run outputs go under `outputs/`. These folders are excluded from Git. See [`docs/weights-release.md`](docs/weights-release.md), [`docs/pretrained-assets.md`](docs/pretrained-assets.md), [`artifacts/README.md`](artifacts/README.md), and [`docs/reproducibility.md`](docs/reproducibility.md).
 
 ## Training entry points
 
@@ -63,35 +60,35 @@ Run each module from the repository root. Stage 3 trains the single-modal semant
 
 ```bash
 # Stage 1: modality-specific encoders
-python -m forest_clip.train.optical.train_optical_adapter_v7 --help
-python -m forest_clip.train.msi.train_msi_spectral_v7 --help
-python -m forest_clip.train.sar.train_sar_v7 --help
+python -m forestllava.stage1_single_modal.training.optical.train --help
+python -m forestllava.stage1_single_modal.training.msi.train --help
+python -m forestllava.stage1_single_modal.training.sar.train --help
 
 # Stage 2: ForestFusion classification
-python -m forest_clip.train.visual_fusion.train_visual_fusion_v9d_cls --help
+python -m forestllava.stage2_fusion.training.train_classification --help
 
 # Stage 3: semantic alignment and Geo calibration
-python -m forest_clip.train.semclip.train_single_modal_semclip --help
-python -m forest_clip.train.visual_fusion.train_visual_fusion_v9d_clip \
+python -m forestllava.stage3_semalign_geo.semalign.train_single_modal --help
+python -m forestllava.stage3_semalign_geo.semalign.train_fused \
   --config configs/stage3/forestfusion_semalign.yaml --help
-python -m forest_clip.train.geo.train_semalign_geo_fusion --help
+python -m forestllava.stage3_semalign_geo.geo.train --help
 
 # Stage 4: connector warm-up followed by instruction LoRA
-python -m forest_llava.train.train_connector_warmup --help
-python -m forest_llava.train.train_instruction_lora --help
+python -m forestllava.stage4_language.training.train_connector_warmup --help
+python -m forestllava.stage4_language.training.train_instruction_lora --help
 
 # Dataset caches, semantic evidence caches, and evaluation
-python -m forest_clip.tools.build_semalign_geo_cache --help
-python -m forest_llava.tools.build_semantic_cache --help
-python -m forest_llava.eval.generate_predictions --help
-python -m forest_llava.eval.eval_forestllava --help
+python -m forestllava.stage3_semalign_geo.tools.build_semantic_geo_cache --help
+python -m forestllava.stage4_language.tools.build_semantic_cache --help
+python -m forestllava.stage4_language.evaluation.generate_predictions --help
+python -m forestllava.stage4_language.evaluation.eval_forestllava --help
 ```
 
-Stage 4 requires instruction data, Stage-3 Geo caches, and semantic evidence caches produced by the earlier stages (`forest_clip.tools.build_semalign_geo_cache` and `forest_llava.tools.build_semantic_cache`). The configuration file is `configs/stage4/forestllava_rsllava_7b.yaml`. Complete stage-by-stage commands, expected intermediate files, Stage-3 semantic export and cache generation, and Stage-4 instruction setup are provided in [`docs/reproducibility.md`](docs/reproducibility.md).
+Stage 4 requires instruction data, Stage-3 Geo caches, and semantic evidence caches produced by the earlier stages (`forestllava.stage3_semalign_geo.tools.build_semantic_geo_cache` and `forestllava.stage4_language.tools.build_semantic_cache`). The configuration file is `configs/stage4/forestllava_rsllava_7b.yaml`. Complete stage-by-stage commands, expected intermediate files, Stage-3 semantic export and cache generation, and Stage-4 instruction setup are provided in [`docs/reproducibility.md`](docs/reproducibility.md).
 
 ## Dataset reader and GeoTreeCLIP components
 
-The single-sample reader is maintained in `forest_clip/data/forest_tif_dataset.py`. The aligned multimodal loader used by ForestFusion training is `ForestFusionDataset` in `forest_clip/data/forest_fusion_dataset.py`. GeoTreeCLIP model components are kept in `third_party/geotreeclip/` to make that dependency explicit.
+The single-sample reader is maintained in `forestllava/common/data/forest_tif_dataset.py`. The aligned multimodal loader used by ForestFusion training is `ForestFusionDataset` in `forestllava/common/data/forest_fusion_dataset.py`. GeoTreeCLIP model components are kept in `third_party/geotreeclip/` to make that dependency explicit.
 
 ## License
 

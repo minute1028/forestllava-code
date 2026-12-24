@@ -1,6 +1,6 @@
 # Pretrained and external assets
 
-This repository does not redistribute datasets, pretrained backbones, or external model weights. The training code resolves them from relative paths under `artifacts/` (or from explicit command-line paths). The table below lists the assets referenced by the default code paths and configurations. The project-trained mainline checkpoints and LoRA adapter are released separately in [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights) and follow the relative layout under `artifacts/checkpoints/`.
+This repository does not redistribute datasets, pretrained backbones, or external model weights. The training code resolves upstream assets from relative paths under `artifacts/` (or from explicit command-line paths). The table below lists the assets referenced by the default code paths and configurations. The project-trained mainline checkpoints and LoRA adapter are released separately in [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights) and follow the stage-oriented `checkpoints/` layout documented in [`weights-release.md`](weights-release.md).
 
 ## Required and optional assets
 
@@ -11,10 +11,10 @@ This repository does not redistribute datasets, pretrained backbones, or externa
 | GGTClip / GlobalGeoTree checkpoint | `artifacts/pretrained/GGTClip/GGT_6M.pth` | Semantic text context, MSI semantic-alignment components, and related Stage 3 modules | GlobalGeoTree (https://github.com/MUYang99/GlobalGeoTree) | Not included. Follow the upstream license and attribution requirements. |
 | CLIP ViT-B/16 text model and tokenizer | `artifacts/pretrained/CLIP/clip-vit-base-patch16/` | MSI text space, semantic alignment, and GGT text context | `openai/clip-vit-base-patch16` on Hugging Face (https://huggingface.co/openai/clip-vit-base-patch16) | Not included. Follow the model card and upstream license. A local Hugging Face snapshot directory is expected. |
 | DeCUR RN50-MS checkpoint | `artifacts/pretrained/DeCUR/rn50_ssl4eo-s12_ms_decur_ep100.pth` | Stage 1 MSI auxiliary spatial branch and Stage 3 MSI semantic-alignment components | DeCUR / SSL4EO-S12 upstream release | Not included. Follow the upstream license for the pretrained checkpoint. |
-| DeCUR RN50-SAR checkpoint (optional) | `artifacts/pretrained/DeCUR/rn50_ssl4eo-s12_sar_decur_ep100.pth` | `train_sar_v7 --use_decur_sar` and related SAR experiments | DeCUR / SSL4EO-S12 upstream release | Optional; not used by the default SAR path. |
+| DeCUR RN50-SAR checkpoint (optional) | `artifacts/pretrained/DeCUR/rn50_ssl4eo-s12_sar_decur_ep100.pth` | Optional SAR experiments | DeCUR / SSL4EO-S12 upstream release | Optional; not used by the default SAR path. |
 | ConvNeXt-Tiny ImageNet weights (optional) | `artifacts/pretrained/torchvision/convnext_tiny-983f1562.pth` | Optical `convnext_nir` ablation | TorchVision weights | Optional; follow PyTorch/TorchVision terms. |
-| SAR EfficientNet-B0 warm-start checkpoint | `artifacts/checkpoints/baselines/sar_50species/best_model.pth` | Default warm start in `train_sar_v7` | Forest-LLaVA SAR baseline checkpoint (included in `minute1028/forestllava-codeweights` under `artifacts/checkpoints/baselines/sar_50species/best_model.pth`) | Optional. If it is not available, pass `--no_effb0_baseline_init` to initialize EfficientNet-B0 from ImageNet without this baseline checkpoint, or pass `--init_from_effb0_baseline` with another local path. |
-| GGT-MSI teacher checkpoint (optional) | `artifacts/checkpoints/forestclip_semclip/ggt_msi_teacher/best_model.pth` | `train_single_modal_semclip --use_ggt_msi_teacher` | Project checkpoint trained with the GGT text context; optional and not included in the public weights repository | Optional; not used by the default pipeline. Train locally or pass a compatible checkpoint with `--ggt_msi_teacher_checkpoint`. |
+| SAR EfficientNet-B0 warm-start checkpoint | `checkpoints/stage1/baselines/sar_warmstart.pth` | Default warm start in `forestllava.stage1_single_modal.training.sar.train` | Forest-LLaVA SAR baseline checkpoint, included in `minute1028/forestllava-codeweights` at `checkpoints/stage1/baselines/sar_warmstart.pth` | Optional. If it is not available, pass `--no_effb0_baseline_init` to initialize EfficientNet-B0 from ImageNet without this baseline checkpoint, or pass `--init_from_effb0_baseline` with another local path. |
+| GGT-MSI teacher checkpoint (optional) | `outputs/checkpoints/stage3/semalign/ggt_msi_teacher/best_model.pth` | `forestllava.stage3_semalign_geo.semalign.train_single_modal --use_ggt_msi_teacher` | Project checkpoint trained with the GGT text context; optional and not included in the public weights repository | Optional; not used by the default pipeline. Train locally or pass a compatible checkpoint with `--ggt_msi_teacher_checkpoint`. |
 | NeuralChat 7B language model | `artifacts/pretrained/NeuralChat/neural-chat-7b-v3-3/` | Stage 4 connector warm-up and instruction LoRA | `Intel/neural-chat-7b-v3-3` on Hugging Face | Not included. Follow the model card and license. A local Hugging Face snapshot is expected. |
 | RS-LLaVA LoRA adapter | `artifacts/adapters/lora/RS-LLaVA/RS-llava-v1.5-7b-LoRA/` | Stage 4 initialization | RS-LLaVA project release | Not included. Follow the upstream license. |
 
@@ -34,21 +34,17 @@ artifacts/
     NeuralChat/neural-chat-7b-v3-3/
   adapters/
     lora/RS-LLaVA/RS-llava-v1.5-7b-LoRA/
-  checkpoints/
-    baselines/sar_50species/best_model.pth
-    forestclip_optical/
-    forestclip_msi/
-    forestclip_sar/
-    forestclip_fusion/
-    forestclip_semclip/
-    forestclip_geo/
-    forestllava_llm/
+  exports/
+    semalign/
+  caches/
+    forestllava_semalign_geo/
+    forestllava_semantic_evidence/
 ```
 
-The paths in `configs/` are relative to the repository root. If assets are stored elsewhere, pass the corresponding path arguments or update the YAML values. The repository's `.gitignore` excludes `artifacts/pretrained/`, `artifacts/checkpoints/`, and `artifacts/adapters/` so that large files are not committed.
+The paths in `configs/` are relative to the repository root. If assets are stored elsewhere, pass the corresponding path arguments or update the YAML values. The repository's `.gitignore` excludes `artifacts/pretrained/`, `artifacts/adapters/`, `artifacts/exports/`, `artifacts/caches/`, `checkpoints/`, and training outputs so that large files are not committed. Released project weights occupy the separate top-level `checkpoints/` directory laid out in [`weights-release.md`](weights-release.md).
 
 ## Download and verification
 
-Project-trained mainline checkpoints and the LoRA adapter are released in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). After downloading, copy its `artifacts/checkpoints/` directory under `artifacts/` in this repository so that the relative paths match the layout above. The model repository's `manifest.json` records each file's stage, component, size, SHA-256 checksum, configuration, required base models, and upstream sources. Upstream pretrained files are not included there; obtain them from the original providers using the sources in the table above. Do not upload an upstream checkpoint to the project model repository unless its license explicitly permits redistribution.
+Project-trained mainline checkpoints and the LoRA adapter are released in the Hugging Face model repository [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). After downloading, copy its `checkpoints/` directory to this repository's root so that the released paths match the configuration defaults. The model repository's `manifest.json` records each file's stage, path, size, SHA-256 checksum, configuration, required base models, and upstream sources. Upstream pretrained files are not included there; obtain them from the original providers using the sources in the table above. Do not upload an upstream checkpoint to the project model repository unless its license explicitly permits redistribution.
 
 The dataset is distributed separately via GitHub (https://github.com/minute1028/forestllava-dataset) and the Hugging Face Dataset repository (https://huggingface.co/datasets/minute1028/forestllava-dataset). The expected local layout is `data/forestllava_dataset/` with the split CSV files, optical/MSI/SAR TIFF folders, label JSON files, and `species_profiles_50.json`.

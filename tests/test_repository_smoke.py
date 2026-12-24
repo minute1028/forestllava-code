@@ -13,22 +13,23 @@ import rasterio
 import yaml
 from rasterio.transform import from_origin
 
-from forest_clip.data import forest_fusion_dataset
+from forestllava.common.data import forest_fusion_dataset
 
 
 ENTRY_POINTS = (
-    "forest_clip.train.optical.train_optical_adapter_v7",
-    "forest_clip.train.msi.train_msi_spectral_v7",
-    "forest_clip.train.sar.train_sar_v7",
-    "forest_clip.train.visual_fusion.train_visual_fusion_v9d_cls",
-    "forest_clip.train.visual_fusion.train_visual_fusion_v9d_clip",
-    "forest_clip.train.geo.train_semalign_geo_fusion",
-    "forest_llava.train.train_connector_warmup",
-    "forest_llava.train.train_instruction_lora",
-    "forest_clip.tools.build_semalign_geo_cache",
-    "forest_llava.tools.build_semantic_cache",
-    "forest_llava.eval.generate_predictions",
-    "forest_llava.eval.eval_forestllava",
+    "forestllava.stage1_single_modal.training.optical.train",
+    "forestllava.stage1_single_modal.training.msi.train",
+    "forestllava.stage1_single_modal.training.sar.train",
+    "forestllava.stage2_fusion.training.train_classification",
+    "forestllava.stage3_semalign_geo.semalign.train_single_modal",
+    "forestllava.stage3_semalign_geo.semalign.train_fused",
+    "forestllava.stage3_semalign_geo.geo.train",
+    "forestllava.stage4_language.training.train_connector_warmup",
+    "forestllava.stage4_language.training.train_instruction_lora",
+    "forestllava.stage3_semalign_geo.tools.build_semantic_geo_cache",
+    "forestllava.stage4_language.tools.build_semantic_cache",
+    "forestllava.stage4_language.evaluation.generate_predictions",
+    "forestllava.stage4_language.evaluation.eval_forestllava",
     "third_party.geotreeclip.model_loading",
 )
 
@@ -119,7 +120,7 @@ class RepositorySmokeTest(unittest.TestCase):
             self.assertTrue(bool(item["modality_mask"].all()))
 
     def test_semantic_cache_builder_reads_species_profiles(self):
-        from forest_llava.tools.build_semantic_cache import _load_species_taxonomy
+        from forestllava.stage4_language.tools.build_semantic_cache import _load_species_taxonomy
 
         with TemporaryDirectory() as temp_dir:
             profile_path = Path(temp_dir) / "species_profiles_50.json"

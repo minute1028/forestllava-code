@@ -18,17 +18,22 @@ English version：[README.md](README.md)
 
 ```text
 configs/                    分阶段训练配置
-forest_clip/                三模态编码器、ForestFusion、Geo 和相关训练代码
-forest_llava/               语言模型连接器、指令微调和评估代码
+forestllava/
+  common/                   共享数据集、损失与模型基础模块
+  stage1_single_modal/      Optical、MSI、SAR 编码器及训练代码
+  stage2_fusion/            ForestFusion 模型与分类训练
+  stage3_semalign_geo/      SemAlign、Geo 校准及语义/Geo 缓存工具
+  stage4_language/          连接器、指令 LoRA、生成与评估
 third_party/geotreeclip/    训练流程使用的 GeoTreeCLIP 模型组件
 requirements/               分阶段依赖清单
-artifacts/                  本地预训练模型及训练权重的存放位置，不纳入 Git
-outputs/                    本地训练输出位置，不纳入 Git
+artifacts/                  本地上游预训练模型与初始化适配器，不纳入 Git
+checkpoints/                从 Hugging Face 下载的公开项目权重，不纳入 Git
+outputs/                    新训练产生的检查点、日志与实验结果，不纳入 Git
 docs/                       依赖、许可证和权重发布说明
 tests/                      轻量配置与导入测试
 ```
 
-模型和训练入口需要的共享组件现已归入对应阶段的正式目录。单样本 TIFF 读取器位于 `forest_clip/data/forest_tif_dataset.py`，ForestFusion 使用的多模态数据集类为 `forest_clip/data/forest_fusion_dataset.py` 中的 `ForestFusionDataset`。MSI 编码器和训练共用模块分别位于 `forest_clip/model/msi/` 与 `forest_clip/train/msi/`。
+模型和训练入口需要的共享组件现已归入对应阶段的正式目录。单样本 TIFF 读取器位于 `forestllava/common/data/forest_tif_dataset.py`，ForestFusion 使用的多模态数据集类为 `forestllava/common/data/forest_fusion_dataset.py` 中的 `ForestFusionDataset`。MSI 编码器和训练共用模块分别位于 `forestllava/stage1_single_modal/msi/` 与 `forestllava/stage1_single_modal/training/msi/`。
 
 ## 环境与安装
 
@@ -52,7 +57,7 @@ pip install -r requirements/stage4.txt
 
 ## 数据集与模型文件
 
-数据和预训练模型权重不随代码仓库分发。默认数据路径为 `data/forestllava_dataset/`，目录结构和字段说明见数据集仓库。划分文件和说明位于 [GitHub 数据集仓库](https://github.com/minute1028/forestllava-dataset)，处理后的影像和标签存档位于 [Hugging Face 数据集仓库](https://huggingface.co/datasets/minute1028/forestllava-dataset)。配置文件中的权重路径以仓库根目录为基准，默认位于 `artifacts/pretrained/`、`artifacts/checkpoints/` 和 `artifacts/adapters/`。第三阶段导出的语义特征和 Geo 缓存默认放在 `artifacts/exports/` 与 `artifacts/caches/`，这些目录同样不纳入 Git。完整的预训练资产路径和来源见 [`docs/pretrained-assets.md`](docs/pretrained-assets.md)，四阶段完整命令、语义特征导出和 Geo 缓存生成步骤见 [`docs/reproducibility.md`](docs/reproducibility.md)。Hugging Face 权重仓库见 [Forest-LLaVA 模型权重](https://huggingface.co/minute1028/forestllava-codeweights)，其中 `manifest.json` 列出各文件的阶段、大小、SHA-256 与上游依赖。详情见 [`artifacts/README.md`](artifacts/README.md) 和 [`docs/weights-release.md`](docs/weights-release.md)。
+数据和模型权重不随代码仓库分发。默认数据路径为 `data/forestllava_dataset/`，目录结构和字段说明见数据集仓库。划分文件和说明位于 [GitHub 数据集仓库](https://github.com/minute1028/forestllava-dataset)，处理后的影像和标签存档位于 [Hugging Face 数据集仓库](https://huggingface.co/datasets/minute1028/forestllava-dataset)。上游预训练模型和初始化适配器分别放在 `artifacts/pretrained/` 与 `artifacts/adapters/`。公开项目权重由 [Forest-LLaVA 模型权重](https://huggingface.co/minute1028/forestllava-codeweights) 单独发布：单独克隆该仓库，再将其 `checkpoints/` 目录移动到代码仓库根目录，即可使用配置中的默认权重路径。新训练输出统一写到 `outputs/checkpoints/`。第三阶段语义特征与 Geo 缓存默认放在 `artifacts/exports/` 和 `artifacts/caches/`。上述权重、数据和输出目录均不纳入 Git。完整的权重布局见 [`docs/weights-release.md`](docs/weights-release.md)，上游文件及来源见 [`docs/pretrained-assets.md`](docs/pretrained-assets.md)，四阶段命令见 [`docs/reproducibility.md`](docs/reproducibility.md)。
 
 ## 训练入口
 
@@ -60,31 +65,31 @@ pip install -r requirements/stage4.txt
 
 ```bash
 # 第 1 阶段：单模态编码器
-python -m forest_clip.train.optical.train_optical_adapter_v7 --help
-python -m forest_clip.train.msi.train_msi_spectral_v7 --help
-python -m forest_clip.train.sar.train_sar_v7 --help
+python -m forestllava.stage1_single_modal.training.optical.train --help
+python -m forestllava.stage1_single_modal.training.msi.train --help
+python -m forestllava.stage1_single_modal.training.sar.train --help
 
 # 第 2 阶段：ForestFusion 分类
-python -m forest_clip.train.visual_fusion.train_visual_fusion_v9d_cls --help
+python -m forestllava.stage2_fusion.training.train_classification --help
 
 # 第 3 阶段：语义对齐与 Geo 校准
-python -m forest_clip.train.semclip.train_single_modal_semclip --help
-python -m forest_clip.train.visual_fusion.train_visual_fusion_v9d_clip \
+python -m forestllava.stage3_semalign_geo.semalign.train_single_modal --help
+python -m forestllava.stage3_semalign_geo.semalign.train_fused \
   --config configs/stage3/forestfusion_semalign.yaml --help
-python -m forest_clip.train.geo.train_semalign_geo_fusion --help
+python -m forestllava.stage3_semalign_geo.geo.train --help
 
 # 第 4 阶段：连接器预热与指令 LoRA
-python -m forest_llava.train.train_connector_warmup --help
-python -m forest_llava.train.train_instruction_lora --help
+python -m forestllava.stage4_language.training.train_connector_warmup --help
+python -m forestllava.stage4_language.training.train_instruction_lora --help
 
 # 数据缓存、语义证据缓存与评估
-python -m forest_clip.tools.build_semalign_geo_cache --help
-python -m forest_llava.tools.build_semantic_cache --help
-python -m forest_llava.eval.generate_predictions --help
-python -m forest_llava.eval.eval_forestllava --help
+python -m forestllava.stage3_semalign_geo.tools.build_semantic_geo_cache --help
+python -m forestllava.stage4_language.tools.build_semantic_cache --help
+python -m forestllava.stage4_language.evaluation.generate_predictions --help
+python -m forestllava.stage4_language.evaluation.eval_forestllava --help
 ```
 
-第 4 阶段需要指令数据、第 3 阶段的 Geo 缓存以及由 `forest_llava.tools.build_semantic_cache` 生成的语义证据缓存。配置文件为 `configs/stage4/forestllava_rsllava_7b.yaml`。
+第 4 阶段需要指令数据、第 3 阶段的 Geo 缓存以及由 `forestllava.stage4_language.tools.build_semantic_cache` 生成的语义证据缓存。配置文件为 `configs/stage4/forestllava_rsllava_7b.yaml`。
 
 运行轻量配置与导入测试：
 

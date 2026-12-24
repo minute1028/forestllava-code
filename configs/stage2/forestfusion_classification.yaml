@@ -1,7 +1,7 @@
 # Formal missing-aware ForestFusion trained directly from official unimodal encoders.
 paths:
-  output_dir: "artifacts/checkpoints/forestclip_fusion/forestfusion_50species"
-  exp_dir: "outputs/experiments/forestclip/forestfusion_50species"
+  output_dir: "outputs/checkpoints/stage2/forestfusion"
+  exp_dir: "outputs/experiments/stage2/forestfusion"
   train_csv: "data/forestllava_dataset/验证子数据集/validation_train_50species.csv"
   val_csv: "data/forestllava_dataset/验证子数据集/validation_val_50species.csv"
   test_csv: "data/forestllava_dataset/验证子数据集/validation_test_50species.csv"
