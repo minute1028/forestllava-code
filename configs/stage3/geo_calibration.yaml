@@ -6,6 +6,7 @@ training:
   warmup_epochs: 3
   patience: 10
   geo_prealign_epochs: 3
+  fusion_version: v1
 
 model:
   semantic_dim: 512
@@ -22,8 +23,10 @@ loss:
   geo_ce_weight: 0.35
   preserve_weight: 0.12
   preserve_margin: 0.0
+  preserve_correct_only: true
   temperature: 0.10
   label_smoothing: 0.03
+  selection_top5_weight: 0.002
 
 protocol:
   image_side_geo: false

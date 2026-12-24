@@ -181,6 +181,8 @@ python -m forest_clip.train.geo.train_semalign_geo_fusion \
   --selection_top5_weight 0.002
 ```
 
+The shipped `configs/stage3/geo_calibration.yaml` sets `preserve_correct_only: true`, `selection_top5_weight: 0.002`, and `fusion_version: v1`. These are the settings used for the released Stage-3 checkpoint; the command line repeats the validation weight explicitly.
+
 After training, place or link the selected checkpoint at the stable path used by Stage 4:
 
 ```bash
