@@ -15,8 +15,7 @@ paths:
   context_ckpt: ""
 
 training:
-  run_name: "FORESTFUSION-SEMALIGN-BRANCHROUTER-SEED42"
-  seed: 42
+  run_name: "FORESTFUSION-SEMALIGN-BRANCHROUTER"
   encoder_source: "purecls_ablation"
   encoder_train_mode: "frozen"
   encoder_unfreeze_epoch: 999
@@ -47,7 +46,7 @@ training:
   text_context_mode: "compact_ensemble_fusion"
   taxonomy_weight: 0.72
   description_weight: 0.28
-  optical_semalign_projector_ckpt: "artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth"
+  optical_semalign_projector_ckpt: "artifacts/checkpoints/forestclip_semclip/optical/best_model.pth"
   logit_scale_init: "reset"
   logit_scale_value: 0.10
   modality_mask_policy: "balanced_subsets"
@@ -57,6 +56,11 @@ training:
   ensure_at_least: 1
   mask_images_on_dropout: false
   encoder_use_geo: false
+  # Initialization checkpoints for the released pipeline; explicit command-line paths take precedence.
+  visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/best_model.pth
+  optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/best_model.pth
+  msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/best_model.pth
+  sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/best_model.pth
 
 model:
   common_dim: 512
@@ -102,25 +106,3 @@ loss:
   final_eval_subsets: "OMS,OM,OS,MS,O,M,S"
   best_top5_weight: 0.01
   best_missing_weight: 0.01
-
-# Select initialization checkpoints by seed; explicit command-line paths take precedence.
-# Canonical paths for the released weights repository; override via CLI if local layout differs.
-seed_sources:
-  42:
-    visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/seed42/best_model.pth
-    optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/seed42/best_model.pth
-    msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/seed42/best_model.pth
-    sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/seed42/best_model.pth
-    optical_semalign_projector_ckpt: artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth
-  369:
-    visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/seed369/best_model.pth
-    optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/seed369/best_model.pth
-    msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/seed369/best_model.pth
-    sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/seed369/best_model.pth
-    optical_semalign_projector_ckpt: artifacts/checkpoints/forestclip_semclip/seed369/optical/best_model.pth
-  1028:
-    visual_warmup_ckpt: artifacts/checkpoints/forestclip_fusion/seed1028/best_model.pth
-    optical_purecls_ckpt: artifacts/checkpoints/forestclip_optical/seed1028/best_model.pth
-    msi_purecls_ckpt: artifacts/checkpoints/forestclip_msi/seed1028/best_model.pth
-    sar_purecls_ckpt: artifacts/checkpoints/forestclip_sar/seed1028/best_model.pth
-    optical_semalign_projector_ckpt: artifacts/checkpoints/forestclip_semclip/seed1028/optical/best_model.pth

@@ -44,7 +44,7 @@ gzip -dc <dataset-repo>/instructions/test_queries.jsonl.gz > "$DATA_ROOT/instruc
 
 The archives contain TIFF patches and `{sample_id}.text.json` / `{sample_id}.auxiliary.json` files at their top level. The split CSV files use the same columns as the dataset repository; `validation_{train,val,test}_50species.csv` are local copies of `splits/us50_formal/{train,val,test}.csv`.
 
-The released mainline checkpoints and LoRA adapter for the US-50 benchmark (Stage 1, Stage 2, and Stage 3 include seeds 42, 369, and 1028; Stage 4 is a single-seed release) are available from [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Download that repository and copy its `artifacts/checkpoints/` directory under `artifacts/` to populate the canonical paths used below. Place the required upstream pretrained assets under `artifacts/pretrained/` and `artifacts/adapters/`, or pass explicit path arguments to each command.
+The released mainline checkpoints and LoRA adapter for the US-50 benchmark are available from [minute1028/forestllava-codeweights](https://huggingface.co/minute1028/forestllava-codeweights). Download that repository and copy its `artifacts/checkpoints/` directory under `artifacts/` to populate the canonical paths used below. Place the required upstream pretrained assets under `artifacts/pretrained/` and `artifacts/adapters/`, or pass explicit path arguments to each command.
 
 ## 1. Stage 1 — modality-specific encoders
 
@@ -63,7 +63,6 @@ python -m forest_clip.train.optical.train_optical_adapter_v7 \
   --clip_model artifacts/pretrained/CLIP/clip-vit-base-patch16 \
   --ckpt_root artifacts/checkpoints/forestclip_optical/dinov3_nirv2_50species \
   --exp_root outputs/experiments/forestclip_optical/dinov3_nirv2_50species \
-  --seed 42 \
   --epochs 60
 ```
 
@@ -82,8 +81,7 @@ python -m forest_clip.train.msi.train_msi_spectral_v7 \
   --checkpoint_path artifacts/pretrained/GGTClip/GGT_6M.pth \
   --clip_model_name artifacts/pretrained/CLIP/clip-vit-base-patch16 \
   --checkpoint_root artifacts/checkpoints/forestclip_msi/spectralsetv7_50species \
-  --experiment_root outputs/experiments/forestclip_msi/spectralsetv7_50species \
-  --seed 42
+  --experiment_root outputs/experiments/forestclip_msi/spectralsetv7_50species
 ```
 
 ### SAR
@@ -95,32 +93,30 @@ python -m forest_clip.train.sar.train_sar_v7 \
   --test_csv "$TEST_CSV" \
   --image_dir "$DATA_ROOT/遥感影像/SAR" \
   --ckpt_root artifacts/checkpoints/forestclip_sar/sar_v7_50species \
-  --exp_root outputs/experiments/forestclip_sar/sar_v7_50species \
-  --seed 42
+  --exp_root outputs/experiments/forestclip_sar/sar_v7_50species
 ```
 
 The default SAR command warm-starts from `artifacts/checkpoints/baselines/sar_50species/best_model.pth` when that file is present. If it is not, add `--no_effb0_baseline_init` to initialize EfficientNet-B0 from ImageNet without the baseline checkpoint, or pass another local path with `--init_from_effb0_baseline`.
 
-The three Stage-1 runs save `best_model.pth` in their checkpoint roots. The published weights use canonical seed-specific locations such as `artifacts/checkpoints/forestclip_optical/seed42/best_model.pth`, `artifacts/checkpoints/forestclip_msi/seed42/best_model.pth`, and `artifacts/checkpoints/forestclip_sar/seed42/best_model.pth`. If local training writes timestamped subdirectories, copy or link the selected checkpoint to those paths, or pass the explicit paths to Stage 2 with `--optical_purecls_ckpt`, `--msi_purecls_ckpt`, and `--sar_purecls_ckpt`.
+Each Stage-1 run saves `best_model.pth` in its checkpoint root. The published weights use canonical locations `artifacts/checkpoints/forestclip_optical/best_model.pth`, `artifacts/checkpoints/forestclip_msi/best_model.pth`, and `artifacts/checkpoints/forestclip_sar/best_model.pth`. If local training writes timestamped subdirectories, copy or link the selected checkpoint to those paths, or pass the explicit paths to Stage 2 with `--optical_purecls_ckpt`, `--msi_purecls_ckpt`, and `--sar_purecls_ckpt`.
 
 ## 2. Stage 2 — ForestFusion classification
 
 ```bash
 python -m forest_clip.train.visual_fusion.train_visual_fusion_v9d_cls \
   --config configs/stage2/forestfusion_classification.yaml \
-  --optical_purecls_ckpt artifacts/checkpoints/forestclip_optical/seed42/best_model.pth \
-  --msi_purecls_ckpt artifacts/checkpoints/forestclip_msi/seed42/best_model.pth \
-  --sar_purecls_ckpt artifacts/checkpoints/forestclip_sar/seed42/best_model.pth \
-  --seed 42
+  --optical_purecls_ckpt artifacts/checkpoints/forestclip_optical/best_model.pth \
+  --msi_purecls_ckpt artifacts/checkpoints/forestclip_msi/best_model.pth \
+  --sar_purecls_ckpt artifacts/checkpoints/forestclip_sar/best_model.pth
 ```
 
-The YAML file defines the dataset paths, output directories, optimizer, missing-modality sampling, and ForestFusion settings. The checkpoint arguments above are the canonical paths used by the released weight repository; for a local Stage-1 run, replace them with the selected Stage-1 `best_model.pth` files. The canonical Stage-2 checkpoint path used by the released configuration is `artifacts/checkpoints/forestclip_fusion/seed42/best_model.pth`; copy or link the selected `best_model.pth` there after training.
+The YAML file defines the dataset paths, output directories, optimizer, missing-modality sampling, and ForestFusion settings. The checkpoint arguments above are the canonical paths used by the released weight repository; for a local Stage-1 run, replace them with the selected Stage-1 `best_model.pth` files. The canonical Stage-2 checkpoint path used by the released configuration is `artifacts/checkpoints/forestclip_fusion/best_model.pth`; copy or link the selected `best_model.pth` there after training.
 
 ## 3. Stage 3 — semantic alignment and Geo calibration
 
 ### 3.1 Single-modal semantic alignment
 
-The single-modal semantic projections are used by the Stage-3 fusion configuration's `seed_sources`. Run the command for each modality (`optical`, `msi`, `sar`):
+The single-modal semantic projections are used by the Stage-3 fusion initialization paths. Run the command for each modality (`optical`, `msi`, `sar`):
 
 ```bash
 python -m forest_clip.train.semclip.train_single_modal_semclip \
@@ -131,22 +127,20 @@ python -m forest_clip.train.semclip.train_single_modal_semclip \
   --image_root "$DATA_ROOT/遥感影像" \
   --label_root "$DATA_ROOT/标签" \
   --ckpt_root artifacts/checkpoints/forestclip_semclip/single_modal_50species \
-  --exp_root outputs/experiments/forestclip_semclip/single_modal_50species \
-  --seed 42
+  --exp_root outputs/experiments/forestclip_semclip/single_modal_50species
 ```
 
-For the optical route, also pass `--optical_backbone dinov3_nir` and `--image_encoder_init_checkpoint artifacts/checkpoints/forestclip_optical/seed42/best_model.pth`; for MSI and SAR, use `--modality msi` and `--modality sar` with their corresponding Stage-1 checkpoints. Use `--help` to see the modality-specific options and loss flags. The canonical paths expected by `configs/stage3/forestfusion_semalign.yaml` are `artifacts/checkpoints/forestclip_semclip/seed42/{optical,msi,sar}/best_model.pth`. Copy or link the selected single-modal checkpoints there, or override the corresponding `seed_sources` fields through CLI arguments.
+For the optical route, also pass `--optical_backbone dinov3_nir` and `--image_encoder_init_checkpoint artifacts/checkpoints/forestclip_optical/best_model.pth`; for MSI and SAR, use `--modality msi` and `--modality sar` with their corresponding Stage-1 checkpoints. Use `--help` to see the modality-specific options and loss flags. The canonical paths expected by `configs/stage3/forestfusion_semalign.yaml` are `artifacts/checkpoints/forestclip_semclip/{optical,msi,sar}/best_model.pth`. Copy or link the selected single-modal checkpoints there, or override the corresponding initialization paths through CLI arguments.
 
 ### 3.2 Fused semantic alignment and feature export
 
 ```bash
 python -m forest_clip.train.visual_fusion.train_visual_fusion_v9d_clip \
   --config configs/stage3/forestfusion_semalign.yaml \
-  --seed 42 \
   --semantic_feature_export_dir artifacts/exports/semalign
 ```
 
-The YAML file contains `seed_sources` for the Stage-2 and Stage-1 initialization checkpoints. If those files are not at the paths in the YAML, pass explicit `--visual_warmup_ckpt`, `--optical_purecls_ckpt`, `--msi_purecls_ckpt`, `--sar_purecls_ckpt`, and `--optical_semalign_projector_ckpt` values. The command exports no-Geo features as `train_semantic.pt`, `val_semantic.pt`, and `test_semantic.pt` under `artifacts/exports/semalign/`.
+The YAML file stores the default Stage-2 and Stage-1 initialization checkpoint paths under `training`. If those files are not at the paths in the YAML, pass explicit `--visual_warmup_ckpt`, `--optical_purecls_ckpt`, `--msi_purecls_ckpt`, `--sar_purecls_ckpt`, and `--optical_semalign_projector_ckpt` values. The command exports no-Geo features as `train_semantic.pt`, `val_semantic.pt`, and `test_semantic.pt` under `artifacts/exports/semalign/`.
 
 ### 3.3 Build Geo caches
 
@@ -178,22 +172,21 @@ The command writes `train.pt`, `val.pt`, and `test.pt` together with JSON summar
 python -m forest_clip.train.geo.train_semalign_geo_fusion \
   --config configs/stage3/geo_calibration.yaml \
   --source_type fusion \
-  --run_name semalign_geo_seed42 \
+  --run_name semalign_geo \
   --train_cache artifacts/caches/forestllava_semalign_geo/train.pt \
   --val_cache artifacts/caches/forestllava_semalign_geo/val.pt \
   --test_cache artifacts/caches/forestllava_semalign_geo/test.pt \
   --output_dir artifacts/checkpoints/forestclip_geo \
   --exp_dir outputs/experiments/forestclip/semalign_geo_fusion_50species \
-  --seed 42 \
   --selection_top5_weight 0.002
 ```
 
 After training, place or link the selected checkpoint at the stable path used by Stage 4:
 
 ```bash
-mkdir -p artifacts/checkpoints/forestclip_geo/seed42
-cp artifacts/checkpoints/forestclip_geo/semalign_geo_seed42/<timestamp>_semalign_geo_seed42/best_model.pth \
-   artifacts/checkpoints/forestclip_geo/seed42/best_model.pth
+mkdir -p artifacts/checkpoints/forestclip_geo
+cp artifacts/checkpoints/forestclip_geo/semalign_geo/<timestamp>_semalign_geo/best_model.pth \
+   artifacts/checkpoints/forestclip_geo/best_model.pth
 ```
 
 ### 3.5 Build Stage-4 semantic evidence caches
@@ -202,7 +195,7 @@ Run the frozen Geo calibration model on the three Geo caches to export the seman
 
 ```bash
 python -m forest_llava.tools.build_semantic_cache \
-  --geo_checkpoint artifacts/checkpoints/forestclip_geo/seed42/best_model.pth \
+  --geo_checkpoint artifacts/checkpoints/forestclip_geo/best_model.pth \
   --train_cache artifacts/caches/forestllava_semalign_geo/train.pt \
   --val_cache artifacts/caches/forestllava_semalign_geo/val.pt \
   --test_cache artifacts/caches/forestllava_semalign_geo/test.pt \

@@ -59,7 +59,6 @@ def _strip_v9_args(argv: List[str]) -> tuple[Dict[str, object], List[str]]:
     """Parse V9D arguments and load the selected stage configuration."""
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--config", type=Path, default=_US50_CONFIG)
-    parser.add_argument("--seed", type=int)
     parser.add_argument("--resume")
     for key, default in _DEFAULTS.items():
         parser.add_argument(f"--{key}", type=str if isinstance(default, str) else float, default=None)
@@ -67,8 +66,6 @@ def _strip_v9_args(argv: List[str]) -> tuple[Dict[str, object], List[str]]:
     path = known.config.resolve()
     config = fusion_core.load_yaml_config(str(path))
     args = [argv[0], "--config", str(path)]
-    if known.seed is not None:
-        args.extend(["--seed", str(known.seed)])
     if known.resume:
         args.extend(["--resume", known.resume])
     values = dict(_DEFAULTS)
@@ -77,18 +74,22 @@ def _strip_v9_args(argv: List[str]) -> tuple[Dict[str, object], List[str]]:
             if key in values:
                 values[key] = value
     if path == _US50_CONFIG:
-        seed = known.seed if known.seed is not None else config["training"]["seed"]
-        sources = config["seed_sources"].get(seed, {})
-        # Prepend defaults so explicit CLI paths still win in the shared trainer.
-        run_name = config["training"]["run_name"].removesuffix("-SEED42")
-        args.extend(["--run_name", f"{run_name}-SEED{seed}"])
-        for key, value in sources.items():
-            if key in values:
-                values[key] = value
-            else:
-                args.extend([f"--{key}", value])
-        if not sources and known.optical_semalign_projector_ckpt is None:
-            raise ValueError(f"Provide --optical_semalign_projector_ckpt for seed {seed}.")
+        # Defaults come from the released configuration; explicit CLI paths win in the shared trainer.
+        training = config["training"]
+        args.extend(["--run_name", training["run_name"]])
+        for key in (
+            "visual_warmup_ckpt",
+            "optical_purecls_ckpt",
+            "msi_purecls_ckpt",
+            "sar_purecls_ckpt",
+        ):
+            value = training.get(key)
+            if value:
+                if key in values:
+                    values[key] = value
+                else:
+                    args.extend([f"--{key}", value])
+        values["optical_semalign_projector_ckpt"] = training.get("optical_semalign_projector_ckpt", "")
     for key in _DEFAULTS:
         value = getattr(known, key)
         if value is not None:

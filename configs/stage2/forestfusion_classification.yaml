@@ -12,8 +12,7 @@ paths:
   species_profile: "data/forestllava_dataset/标签/species_profiles_50.json"
 
 training:
-  run_name: "FORESTFUSION-OMS-50SPECIES-SEED42"
-  seed: 42
+  run_name: "FORESTFUSION-OMS-50SPECIES"
   encoder_source: "purecls_ablation"
   epochs: 32
   batch_size: 24

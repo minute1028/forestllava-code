@@ -12,7 +12,7 @@ from forest_clip.model.sar.sar_encoder_v7 import (
 
 
 FINAL_SAR_CLASSIFIER_CHECKPOINT = (
-    "artifacts/checkpoints/forestclip_sar/seed42/best_model.pth"
+    "artifacts/checkpoints/forestclip_sar/best_model.pth"
 )
 
 @dataclass(frozen=True)

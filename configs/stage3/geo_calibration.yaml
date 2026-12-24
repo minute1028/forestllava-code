@@ -5,7 +5,6 @@ training:
   weight_decay: 0.04
   warmup_epochs: 3
   patience: 10
-  seed: 42
   geo_prealign_epochs: 3
 
 model:

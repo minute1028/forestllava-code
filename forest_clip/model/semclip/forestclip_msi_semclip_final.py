@@ -13,7 +13,7 @@ from forest_clip.model.semclip.msi_semclip import ForestMSISharpBroadSemCLIP
 
 
 FINAL_MSI_SEMCLIP_CHECKPOINT = (
-    "artifacts/checkpoints/forestclip_semclip/seed42/msi/best_model.pth"
+    "artifacts/checkpoints/forestclip_semclip/msi/best_model.pth"
 )
 
 

@@ -204,14 +204,14 @@ def validate_fusion_run_config(args: argparse.Namespace) -> None:
 
 # Default stage-1 / stage-3 checkpoint paths used by optional fusion settings.
 PURECLS_CKPT = {
-    "optical": "artifacts/checkpoints/forestclip_optical/seed42/best_model.pth",
-    "msi": "artifacts/checkpoints/forestclip_msi/seed42/best_model.pth",
-    "sar": "artifacts/checkpoints/forestclip_sar/seed42/best_model.pth",
+    "optical": "artifacts/checkpoints/forestclip_optical/best_model.pth",
+    "msi": "artifacts/checkpoints/forestclip_msi/best_model.pth",
+    "sar": "artifacts/checkpoints/forestclip_sar/best_model.pth",
 }
 
 # Single-modal SemCLIP checkpoint used by optional context and score-guidance settings.
 OPTICAL_SEMCLIP_CKPT = (
-    "artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth"
+    "artifacts/checkpoints/forestclip_semclip/optical/best_model.pth"
 )
 
 

@@ -15,7 +15,7 @@ from forest_clip.model.optical.optical_dinov3_nir_encoder import (
 
 
 FINAL_OPTICAL_CLASSIFIER_CHECKPOINT = (
-    "artifacts/checkpoints/forestclip_optical/seed42/best_model.pth"
+    "artifacts/checkpoints/forestclip_optical/best_model.pth"
 )
 
 

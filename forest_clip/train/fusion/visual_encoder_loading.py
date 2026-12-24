@@ -52,9 +52,9 @@ from forest_clip.train.semclip.train_single_modal_semclip import (  # noqa: E402
 )
 
 
-DEFAULT_OPTICAL_CKPT = "artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth"
-DEFAULT_MSI_CKPT = "artifacts/checkpoints/forestclip_semclip/seed42/msi/best_model.pth"
-DEFAULT_SAR_CKPT = "artifacts/checkpoints/forestclip_semclip/seed42/sar/best_model.pth"
+DEFAULT_OPTICAL_CKPT = "artifacts/checkpoints/forestclip_semclip/optical/best_model.pth"
+DEFAULT_MSI_CKPT = "artifacts/checkpoints/forestclip_semclip/msi/best_model.pth"
+DEFAULT_SAR_CKPT = "artifacts/checkpoints/forestclip_semclip/sar/best_model.pth"
 
 
 def _load_rows(csv_path: str) -> List[Dict[str, str]]:

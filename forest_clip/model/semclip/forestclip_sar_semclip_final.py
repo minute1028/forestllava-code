@@ -13,7 +13,7 @@ from forest_clip.model.semclip.sar_semclip import ForestSARSemCLIP
 
 
 FINAL_SAR_SEMCLIP_CHECKPOINT = (
-    "artifacts/checkpoints/forestclip_semclip/seed42/sar/best_model.pth"
+    "artifacts/checkpoints/forestclip_semclip/sar/best_model.pth"
 )
 
 

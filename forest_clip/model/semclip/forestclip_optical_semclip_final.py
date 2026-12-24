@@ -11,7 +11,7 @@ from forest_clip.model.semclip.optical_semclip import ForestOpticalSemCLIP
 
 
 FINAL_OPTICAL_SEMCLIP_CHECKPOINT = (
-    "artifacts/checkpoints/forestclip_semclip/seed42/optical/best_model.pth"
+    "artifacts/checkpoints/forestclip_semclip/optical/best_model.pth"
 )
 
 
