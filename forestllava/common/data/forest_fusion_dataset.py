@@ -82,7 +82,9 @@ class ForestFusionDataset(Dataset):
         protect_optical_dropout: bool = False,
         modality_mask_policy: str = "bernoulli",
         full_modality_probability: float = 0.50,
+        label_root: Optional[str] = None,
     ):
+        self.label_root = str(label_root) if label_root is not None else DEFAULT_LABEL_ROOT
         self.opt_ix = {} if disable_optical else (opt_ix or build_image_index(DEFAULT_OPT_IMAGE_DIR))
         self.msi_ix = {} if disable_msi else (msi_ix or build_image_index(DEFAULT_MSI_IMAGE_DIR))
         self.sar_ix = {} if disable_sar else (sar_ix or build_image_index(DEFAULT_SAR_IMAGE_DIR))
@@ -121,23 +123,21 @@ class ForestFusionDataset(Dataset):
                 if str(row.get("is_valid", "true")).strip().lower() not in {"true", ""}:
                     continue
                 # Keep samples only when every enabled modality has a corresponding image.
-                available = 0
-                if not disable_optical and sid in self.opt_ix:
-                    available += 1
-                elif disable_optical:
-                    available += 1  # Disabled modalities do not need a corresponding image.
-                if not disable_msi and sid in self.msi_ix:
-                    available += 1
-                elif disable_msi:
-                    available += 1
-                if not disable_sar and sid in self.sar_ix:
-                    available += 1
-                elif disable_sar:
-                    available += 1
+                # Count only present, enabled modalities. Incrementing the count
+                # for disabled modalities lets a sample with a missing enabled
+                # modality pass whenever another modality is disabled.
+                available = sum(
+                    enabled and sid in index
+                    for enabled, index in (
+                        (not disable_optical, self.opt_ix),
+                        (not disable_msi, self.msi_ix),
+                        (not disable_sar, self.sar_ix),
+                    )
+                )
                 if available < self.required_mods:
                     continue
-                text_path = os.path.join(DEFAULT_LABEL_ROOT, f"{sid}.text.json")
-                aux_path = os.path.join(DEFAULT_LABEL_ROOT, f"{sid}.auxiliary.json")
+                text_path = os.path.join(self.label_root, f"{sid}.text.json")
+                aux_path = os.path.join(self.label_root, f"{sid}.auxiliary.json")
                 if not os.path.exists(text_path) or not os.path.exists(aux_path):
                     continue
                 self.samples.append({"sample_id": sid, "csv_row": row})
@@ -177,11 +177,10 @@ class ForestFusionDataset(Dataset):
                 mask[idx] = False
         return mask
 
-    @staticmethod
-    def _load_geo(sid: str) -> Tuple[np.ndarray, np.ndarray]:
+    def _load_geo(self, sid: str) -> Tuple[np.ndarray, np.ndarray]:
         geo = np.zeros(27, dtype=np.float32)
         geo_mask = np.zeros(27, dtype=np.float32)
-        aux_path = os.path.join(DEFAULT_LABEL_ROOT, f"{sid}.auxiliary.json")
+        aux_path = os.path.join(self.label_root, f"{sid}.auxiliary.json")
         if not os.path.exists(aux_path):
             return geo, geo_mask
         with open(aux_path, "r", encoding="utf-8") as f:

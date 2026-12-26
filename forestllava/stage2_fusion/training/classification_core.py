@@ -27,14 +27,11 @@ from tqdm import tqdm
 warnings.filterwarnings("ignore")
 
 from forestllava.common.data.species_profiles import load_species_profiles  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.ocmrf import ForestCLIPOCMRF  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.ocmrf import score_prior_from_logits  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.ocmrf_score_guided import ForestCLIPScoreGuidedOCMRF  # noqa: E402
 from forestllava.common.model.hierarchy_heads import HierarchyHeads  # noqa: E402
 from forestllava.common.model.class_prototype_bank import MODEL_LEVELS  # noqa: E402
 from forestllava.common.data.forest_fusion_dataset import ForestFusionDataset, collate_fn, build_label_mappings_from_rows, build_species_hierarchy_maps  # noqa: E402
 from forestllava.common.data.forest_fusion_dataset import move_row_keys  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.shared_fusion import MODALITIES  # noqa: E402
+from forestllava.stage2_fusion.model.fusion.evidence_prior import MODALITIES, score_prior_from_logits  # noqa: E402
 from forestllava.stage2_fusion.training.train_fusion import (  # noqa: E402
     CSV_LEVELS,
     DEFAULT_CLIP_MODEL,
@@ -709,6 +706,7 @@ def make_dataloaders(args: argparse.Namespace):
         opt_ix=opt_ix,
         msi_ix=msi_ix,
         sar_ix=sar_ix,
+        label_root=args.label_root,
         modality_dropout_p=args.modality_dropout_p,
         double_drop_p=args.double_drop_p,
         ensure_at_least=args.ensure_at_least,
@@ -736,6 +734,7 @@ def make_dataloaders(args: argparse.Namespace):
         opt_ix=opt_ix,
         msi_ix=msi_ix,
         sar_ix=sar_ix,
+        label_root=args.label_root,
         modality_dropout_p=0.0,
         ensure_at_least=3,
         optical_resize_to=getattr(args, "optical_resize_to", None),
@@ -746,6 +745,7 @@ def make_dataloaders(args: argparse.Namespace):
         opt_ix=opt_ix,
         msi_ix=msi_ix,
         sar_ix=sar_ix,
+        label_root=args.label_root,
         modality_dropout_p=0.0,
         ensure_at_least=3,
         optical_resize_to=getattr(args, "optical_resize_to", None),
@@ -778,78 +778,13 @@ def make_dataloaders(args: argparse.Namespace):
     return train_loader, val_loader, test_loader
 
 
-def build_visual_model(args: argparse.Namespace, device: torch.device) -> ForestCLIPOCMRF:
-    model_cls = ForestCLIPScoreGuidedOCMRF if str(args.fusion_model_version).lower() == "v26" else ForestCLIPOCMRF
-    model = model_cls(
-        ggt_checkpoint_path=DEFAULT_GGT_CKPT,
-        clip_model_name=DEFAULT_CLIP_MODEL,
-        common_dim=args.common_dim,
-        num_fusion_queries=args.num_fusion_queries,
-        num_layers=args.num_layers,
-        num_heads=args.num_heads,
-        num_routed_experts=args.num_routed_experts,
-        use_moe=not args.no_moe,
-        moe_gate_temperature=args.moe_gate_temperature,
-        moe_gate_dropout=args.moe_gate_dropout,
-        use_global_summary_tokens=args.use_global_summary_tokens,
-        use_pairwise_interaction_tokens=args.use_pairwise_interaction_tokens,
-        use_missing_tokens=args.use_missing_tokens,
-        use_missing_completion=args.use_missing_completion,
-        token_budget_optical=args.token_budget_optical,
-        token_budget_msi=args.token_budget_msi,
-        token_budget_sar=args.token_budget_sar,
-        use_multilevel_tokens=args.use_multilevel_tokens,
-        mid_token_budget_optical=args.mid_token_budget_optical,
-        early_token_budget_msi=args.early_token_budget_msi,
-        mid_token_budget_msi=args.mid_token_budget_msi,
-        mid_token_budget_sar=args.mid_token_budget_sar,
-        early_token_scale_init=args.early_token_scale_init,
-        mid_token_scale_init=args.mid_token_scale_init,
-        dropout=args.dropout,
-        tune_text="frozen",
-        tune_geo="frozen",
-        local_files_only=True,
-        use_image_geo=not args.disable_geo,
-        use_geo_tokens=(not args.disable_geo) if args.use_geo_tokens is None else args.use_geo_tokens,
-        use_final_geo_fusion=(not args.disable_geo) if args.use_final_geo_fusion is None else args.use_final_geo_fusion,
-        geo_residual_scale_max=args.geo_residual_scale_max,
-        image_geo_fusion_mode=args.image_geo_fusion_mode,
-        prompt_style="sentence",
-        text_context_mode="sentence",
-        use_optical_anchor=args.use_optical_anchor,
-        fusion_center=args.fusion_center,
-        anchor_residual_init=args.anchor_residual_init,
-        anchor_residual_max=args.anchor_residual_max,
-        anchor_optical_bias=args.anchor_optical_bias,
-        anchor_msi_bias=args.anchor_msi_bias,
-        anchor_sar_bias=args.anchor_sar_bias,
-        use_complementarity_pairwise_gate=args.use_complementarity_pairwise_gate,
-        pairwise_gate_min_scale=args.pairwise_gate_min_scale,
-        pairwise_gate_max_scale=args.pairwise_gate_max_scale,
-        use_mask_conditioned_residual=args.use_mask_conditioned_residual,
-        single_residual_max=args.single_residual_max,
-        two_residual_max=args.two_residual_max,
-        full_residual_max=args.full_residual_max,
-        score_guidance_enabled=args.score_guidance_enabled,
-        score_guidance_strength=args.score_guidance_strength,
-        score_guidance_floor=args.score_guidance_floor,
-        score_guided_pool_strength=args.score_guided_pool_strength,
-        optical_output_skip=args.optical_output_skip,
-        use_grouped_bottleneck=args.use_grouped_bottleneck,
-        grouped_queries_optical=args.grouped_queries_optical,
-        grouped_queries_msi=args.grouped_queries_msi,
-        grouped_queries_sar=args.grouped_queries_sar,
-        grouped_queries_cross=args.grouped_queries_cross,
-        use_mix_gate=args.use_mix_gate,
-        fixed_bottleneck_mix=args.fixed_bottleneck_mix,
-        use_alignment_adapter=args.use_alignment_adapter,
-        alignment_adapter_scale=args.alignment_adapter_scale,
-    ).to(device)
-    # Stage A does not train the text tower or CLIP temperature; the text tower is present for model compatibility.
-    for p in model.context_encoder.parameters():
-        p.requires_grad_(False)
-    model.logit_scale.requires_grad_(False)
-    return model
+def build_visual_model(args: argparse.Namespace, device: torch.device) -> "torch.nn.Module":
+    """Build the maintained Stage-2 model supplied by ``train_classification``."""
+    raise RuntimeError(
+        "The legacy standalone fusion model was removed. Run "
+        "`python -m forestllava.stage2_fusion.training.train_classification`; "
+        "Stage-3 semantic training supplies its own model through train_fused."
+    )
 
 
 def train_epoch(

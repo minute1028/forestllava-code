@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from typing import Dict, Mapping, Optional
 
 import torch
@@ -275,8 +275,13 @@ class VisualFusion(nn.Module):
     def __init__(self, config: Optional[VisualFusionConfig] = None, **overrides) -> None:
         super().__init__()
         cfg = config or VisualFusionConfig()
-        valid = {key: value for key, value in overrides.items() if hasattr(cfg, key)}
-        self.config = replace(cfg, **valid) if valid else cfg
+        valid_fields = {field.name for field in fields(cfg)}
+        unknown = sorted(set(overrides).difference(valid_fields))
+        if unknown:
+            raise TypeError(
+                "Unknown VisualFusionConfig option(s): " + ", ".join(unknown)
+            )
+        self.config = replace(cfg, **overrides) if overrides else cfg
         cfg = self.config
         if cfg.output_dim != cfg.native_dim_optical or cfg.fusion_dim != cfg.native_dim_optical:
             raise ValueError("V9D requires output_dim=fusion_dim=native optical dimension for an identity carrier.")

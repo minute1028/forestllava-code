@@ -27,6 +27,8 @@ outputs/                  Training checkpoints, logs, and experiment outputs
 
 Model-specific helper modules are located beside the encoders or trainers that use them. This keeps active dependencies within the corresponding stage packages.
 
+The public package contains the maintained four-stage pipeline only. Legacy standalone OCMRF models, the score-guided/score-evidence trainer, and their compatibility modules are not shipped. The supported Stage-2 entry point is `forestllava.stage2_fusion.training.train_classification`; Stage 3 supplies its aligned fusion core through `forestllava.stage3_semalign_geo.semalign.train_fused`. Removed legacy helper paths raise an actionable error instead of silently loading an older training route. This cleanup was completed on 2026-12-27 (Asia/Shanghai); the pre-cleanup snapshots are retained outside Git on the authors' server and are not part of the public distribution.
+
 ## Installation
 
 The provided Conda specification creates the development environment used for this codebase. It specifies Python 3.10, PyTorch 2.8.0 with CUDA 12.8 wheels, TorchVision 0.23.0 with CUDA 12.8 wheels, and the dependencies for all four stages. Run the command from the repository root.

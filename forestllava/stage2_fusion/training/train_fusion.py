@@ -31,10 +31,7 @@ logging.getLogger("rasterio").setLevel(logging.ERROR)
 
 from forestllava.common.data.forest_tif_dataset import DEFAULT_AUX_FIELDS, _read_json  # noqa: E402
 from forestllava.common.data.species_profiles import enrich_text_item, load_species_profiles  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.shared_fusion import MODALITIES  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.ocmrf import ForestCLIPOCMRF  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.ocmrf import score_prior_from_logits  # noqa: E402
-from forestllava.stage2_fusion.model.fusion.ocmrf_score_guided import ForestCLIPScoreGuidedOCMRF  # noqa: E402
+from forestllava.stage2_fusion.model.fusion.evidence_prior import MODALITIES, score_prior_from_logits  # noqa: E402
 from forestllava.stage3_semalign_geo.semalign.single_modal import MultiPositiveInfoNCELoss  # noqa: E402
 from forestllava.common.model.class_prototype_bank import (  # noqa: E402
     MODEL_LEVELS,
@@ -61,10 +58,6 @@ from forestllava.stage2_fusion.training.encoder_loading import (  # noqa: E402
     DEFAULT_OPTICAL_CKPT as DEFAULT_SCORE_OPTICAL_CKPT,
     DEFAULT_MSI_CKPT as DEFAULT_SCORE_MSI_CKPT,
     DEFAULT_SAR_CKPT as DEFAULT_SCORE_SAR_CKPT,
-)
-from forestllava.stage2_fusion.training.train_score_evidence import (  # noqa: E402
-    collect_or_load_split_logits,
-    native_logit_batch_sizes,
 )
 from forestllava.stage3_semalign_geo.semalign.train_single_modal import (  # noqa: E402
     DEFAULT_IMAGE_ROOT as DEFAULT_SEMCLIP_IMAGE_ROOT,
@@ -448,108 +441,14 @@ def score_residual_ce_loss(
     return F.cross_entropy(calibrated.float(), labels)
 
 
-def build_score_logit_lookups(
-    args: argparse.Namespace,
-    species_profiles: Mapping[str, object],
-    device: torch.device,
-    expected_mappings: Optional[Mapping[str, Mapping[str, int]]] = None,
-) -> Dict[str, ScoreLogitLookup]:
-    """Collect/load formal single-modal SemCLIP logits for V26B guidance."""
-    score_args = argparse.Namespace(
-        train_csv=args.train_csv,
-        val_csv=args.val_csv,
-        test_csv=args.test_csv,
-        species_profile_path=args.species_profile,
-        semclip_ckpt_optical=args.semclip_ckpt_optical,
-        semclip_ckpt_msi=args.semclip_ckpt_msi,
-        semclip_ckpt_sar=args.semclip_ckpt_sar,
-        image_root=args.score_image_root,
-        label_root=args.score_label_root,
-        input_size=args.score_input_size,
-        logit_cache_root=args.score_logit_cache_root,
-        use_logit_cache=bool(args.use_score_logit_cache),
-        max_train_samples=args.max_train_samples or 0,
-        max_val_samples=args.max_val_samples or 0,
-        max_test_samples=args.max_test_samples or 0,
-        batch_size=args.batch_size,
-        logit_batch_size=args.score_logit_batch_size,
-        num_workers=args.num_workers,
-        prototype_batch_size=args.score_prototype_batch_size,
+def build_score_logit_lookups(*args: object, **kwargs: object) -> Dict[str, "ScoreLogitLookup"]:
+    """Reject the removed score-guidance training path with an actionable error."""
+    raise RuntimeError(
+        "Legacy score-evidence guidance was removed from the public framework. "
+        "Use the formal Stage-3 semantic alignment trainer instead."
     )
-    score_args.native_logit_batch_sizes = native_logit_batch_sizes(score_args)
-
-    optical_ckpt = torch.load(args.semclip_ckpt_optical, map_location="cpu")
-    optical_cfg = optical_ckpt.get("config", {}) if isinstance(optical_ckpt, Mapping) else {}
-    if isinstance(optical_cfg, Mapping):
-        if optical_cfg.get("species_profile_path"):
-            score_args.species_profile_path = optical_cfg["species_profile_path"]
-        if optical_cfg.get("image_root") and not args.score_image_root:
-            score_args.image_root = optical_cfg["image_root"]
-        if optical_cfg.get("label_root") and not args.score_label_root:
-            score_args.label_root = optical_cfg["label_root"]
-
-    train_ds_for_aux = semclip_dataset(
-        "optical",
-        args.train_csv,
-        args.score_input_size,
-        species_profiles,
-        image_root=score_args.image_root,
-        label_root=score_args.label_root,
-    )
-    text_queries = optical_ckpt.get("text_queries") if isinstance(optical_ckpt, Mapping) else None
-    if not text_queries:
-        text_queries = build_semclip_text_queries(train_ds_for_aux)
-    mappings = optical_ckpt.get("mappings") if isinstance(optical_ckpt, Mapping) else None
-    if not mappings:
-        mappings = build_semclip_label_mappings(text_queries)
-    class_reorder: Optional[torch.Tensor] = None
-    if expected_mappings is not None:
-        for level in ("species",):
-            expected_names = [None] * len(expected_mappings[level])
-            teacher_names = [None] * len(mappings[level])
-            for name, idx in expected_mappings[level].items():
-                expected_names[int(idx)] = str(name)
-            for name, idx in mappings[level].items():
-                teacher_names[int(idx)] = str(name)
-            if expected_names != teacher_names:
-                if set(expected_names) != set(teacher_names):
-                    raise ValueError(
-                        "V26 score guidance class set mismatch for "
-                        f"{level}: fusion mappings and SemCLIP teacher mappings differ."
-                    )
-                if level == "species":
-                    teacher_index = {name: idx for idx, name in enumerate(teacher_names)}
-                    class_reorder = torch.tensor(
-                        [teacher_index[name] for name in expected_names],
-                        dtype=torch.long,
-                    )
-                    print(
-                        "  [ScoreGuidance] SemCLIP teacher species order differs; "
-                        "reordering teacher logits to match fusion mappings."
-                    )
-    _ = build_semclip_species_hierarchy_maps(text_queries, mappings)
-
-    lookups: Dict[str, ScoreLogitLookup] = {}
-    for split_name, csv_path in (
-        ("train", args.train_csv),
-        ("val", args.val_csv),
-        ("test", args.test_csv),
-    ):
-        data = collect_or_load_split_logits(
-            split_name,
-            csv_path,
-            train_ds_for_aux,
-            text_queries,
-            mappings,
-            species_profiles,
-            score_args,
-            device,
-        )
-        lookups[split_name] = ScoreLogitLookup(data, class_reorder=class_reorder)
-    return lookups
 
 
-# ═══════════════════════════════════════════════════════════════
 # 1. Build encoders.
 # ═══════════════════════════════════════════════════════════════
 
@@ -1119,7 +1018,7 @@ def apply_config_defaults(args: argparse.Namespace, cfg: Mapping[str, object], p
     for token in sys.argv[1:]:
         if not token.startswith("--"):
             continue
-        key = token.lstrip("-").replace("-", "_")
+        key = token[2:].split("=", 1)[0].replace("-", "_")
         cli_keys.add(key)
         if key.startswith("no_"):
             cli_keys.add(key[3:])
@@ -3296,6 +3195,7 @@ def main():
         opt_ix=opt_ix,
         msi_ix=msi_ix,
         sar_ix=sar_ix,
+        label_root=args.label_root,
         modality_dropout_p=args.modality_dropout_p,
         double_drop_p=args.double_drop_p,
         ensure_at_least=args.ensure_at_least,
@@ -3318,6 +3218,7 @@ def main():
         opt_ix=opt_ix,
         msi_ix=msi_ix,
         sar_ix=sar_ix,
+        label_root=args.label_root,
         modality_dropout_p=0.0,
         ensure_at_least=3,
     )
@@ -3327,6 +3228,7 @@ def main():
         opt_ix=opt_ix,
         msi_ix=msi_ix,
         sar_ix=sar_ix,
+        label_root=args.label_root,
         modality_dropout_p=0.0,
         ensure_at_least=3,
     )

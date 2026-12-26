@@ -35,6 +35,8 @@ tests/                      轻量配置与导入测试
 
 模型和训练入口需要的共享组件现已归入对应阶段的正式目录。单样本 TIFF 读取器位于 `forestllava/common/data/forest_tif_dataset.py`，ForestFusion 使用的多模态数据集类为 `forestllava/common/data/forest_fusion_dataset.py` 中的 `ForestFusionDataset`。MSI 编码器和训练共用模块分别位于 `forestllava/stage1_single_modal/msi/` 与 `forestllava/stage1_single_modal/training/msi/`。
 
+公开包只包含维护中的四阶段训练流程。独立旧版 OCMRF 模型、分数引导/分数证据训练器及其兼容模块不再提供。正式阶段二入口为 `forestllava.stage2_fusion.training.train_classification`；阶段三通过 `forestllava.stage3_semalign_geo.semalign.train_fused` 提供语义对齐融合核心。被移除的旧辅助路径会给出明确错误提示，而不会静默加载旧的训练路线。本次清理于 2026-12-27（Asia/Shanghai）完成；清理前快照保存在作者服务器、代码仓库之外，不属于公开发布内容。
+
 ## 环境与安装
 
 仓库提供 `environment.yml`，可创建与开发环境相近的 Conda 环境。配置为 Python 3.10、PyTorch 2.8.0、TorchVision 0.23.0，以及 CUDA 12.8 对应的 PyTorch wheel。请从仓库根目录运行：
