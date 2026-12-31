@@ -119,4 +119,4 @@ The coordinate-only control uses the same four steps with `--config configs/auto
 
 ## Optional dependencies
 
-The core and offline workflow use NumPy, PyYAML, Rasterio and PyTorch, already provided by the Stage-3 environment (`requirements/stage3.txt`). Only the `gee` provider needs the optional `earthengine-api` package and Earth Engine credentials. No network access is required for the local profile or for the CPU tests.
+The core and offline workflow use NumPy, PyYAML, Rasterio and PyTorch, already provided by the Stage-3 environment (`requirements/stage3.txt`). Only the `gee` provider needs the optional `earthengine-api` package and Earth Engine credentials. No network access is required for the local profile or for the offline workflow.

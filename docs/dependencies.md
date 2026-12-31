@@ -57,7 +57,7 @@ Install a single stage with `pip install -r requirements/stage1.txt` through `pi
 
 ### AutoGeo optional dependencies
 
-The AutoGeo-local environment fallback and its CPU tests use NumPy, PyYAML, Rasterio and PyTorch, which are included in the Stage-3 environment (`requirements/stage3.txt`). The optional `gee` provider is the only component requiring an additional package: install `earthengine-api` and configure Earth Engine authentication before using `configs/autogeo/us50_frozen_ablation.yaml`. It is not required for the offline WorldClim profile. See [`forestllava/autogeo/README.md`](../forestllava/autogeo/README.md) for the environment contract and workflow.
+The AutoGeo-local environment fallback uses NumPy, PyYAML, Rasterio and PyTorch, which are included in the Stage-3 environment (`requirements/stage3.txt`). The optional `gee` provider is the only component requiring an additional package: install `earthengine-api` and configure Earth Engine authentication before using `configs/autogeo/us50_frozen_ablation.yaml`. It is not required for the offline WorldClim profile. See [`forestllava/autogeo/README.md`](../forestllava/autogeo/README.md) for the environment contract and workflow.
 
 ## Data and pretrained files
 
