@@ -1,0 +1,51 @@
+paths:
+  base_cache: artifacts/caches/forestllava_semalign_geo/test.pt
+  checkpoint: checkpoints/stage3/geo/calibration.pth
+  optical_dir: artifacts/autogeo/inputs/遥感影像/光学
+  msi_dir: artifacts/autogeo/inputs/遥感影像/多光谱
+  sar_dir: artifacts/autogeo/inputs/遥感影像/SAR
+  environment_records: artifacts/autogeo/us50_test/local_worldclim_json
+  autogeo_cache: outputs/experiments/autogeo/us50/cache/test_autogeo_local.pt
+  centers_manifest: outputs/experiments/autogeo/us50/cache/test_centers.jsonl
+  output_dir: outputs/experiments/autogeo/us50/evaluation_autogeo_local
+
+provider:
+  type: local_raster
+  batch_size: 256
+  max_retries: 1
+  fields:
+    elevation: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/elevation.tif}
+    slope: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/slope.tif}
+    aspect: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/aspect.tif}
+    bio01: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_1.tif, scale: 10.0}
+    bio02: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_2.tif, scale: 10.0}
+    bio03: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_3.tif}
+    bio04: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_4.tif, scale: 10.0}
+    bio05: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_5.tif, scale: 10.0}
+    bio06: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_6.tif, scale: 10.0}
+    bio07: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_7.tif, scale: 10.0}
+    bio08: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_8.tif, scale: 10.0}
+    bio09: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_9.tif, scale: 10.0}
+    bio10: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_10.tif, scale: 10.0}
+    bio11: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_11.tif, scale: 10.0}
+    bio12: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_12.tif}
+    bio13: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_13.tif}
+    bio14: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_14.tif}
+    bio15: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_15.tif}
+    bio16: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_16.tif}
+    bio17: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_17.tif}
+    bio18: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_18.tif}
+    bio19: {path: artifacts/autogeo/rasters/worldclim_2_1_2.5m/wc2.1_2.5m_bio_19.tif}
+
+protocol:
+  max_center_delta_m: 5.0
+  strict_sources: true
+  allow_missing_environment: false
+  expected_samples: 4551
+
+evaluation:
+  condition_name: autogeo_local
+  device: cpu
+  batch_size: 256
+  num_workers: 4
+  seed: 42

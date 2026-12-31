@@ -1,0 +1,3 @@
+-r stage1.txt
+-r stage3.txt
+-r stage4.txt

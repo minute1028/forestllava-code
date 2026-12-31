@@ -1,0 +1,9 @@
+-r common.txt
+torch>=2.8
+torchvision>=0.23
+transformers>=4.57,<5
+tokenizers>=0.22,<0.23
+accelerate>=1.13,<2
+peft>=0.19,<0.20
+sentencepiece>=0.2
+safetensors>=0.4
